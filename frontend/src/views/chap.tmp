@@ -1,0 +1,55 @@
+﻿
+// ======= 章节编辑相关 =======
+const showChapterModal = ref(false)
+const editingChapter = ref({ id: 0, title: '', content: '' })
+
+const openChapterModal = (chap: any) => {
+  editingChapter.value = { ...chap }
+  showChapterModal.value = true
+}
+
+const closeChapterModal = () => {
+  showChapterModal.value = false
+}
+
+const saveEditedChapter = async () => {
+  if (!editingChapter.value.id) return
+  try {
+    await fetch(`http://localhost:8080/api/books/$bookId/chapters/` + editingChapter.value.id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(editingChapter.value)
+    })
+    closeChapterModal()
+    fetchChapters()
+  } catch(e) { console.error('保存章节失败', e) }
+}
+
+const extractToChapter = async (text: string) => {
+  if (!currentChapterId.value) {
+    alert('请先选择或新建一个章节')
+    return
+  }
+  const chap = chapters.value.find(c => c.id === currentChapterId.value)
+  if (!chap) return
+
+  // 追加内容
+  chap.content = (chap.content || '') + '\n\n' + text
+  try {
+    await fetch(`http://localhost:8080/api/books/$bookId/chapters/` + chap.id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: chap.title,
+        content: chap.content,
+        snapshot: chap.snapshot
+      })
+    })
+    alert('已成功入库为正文！您可以点击右侧章节的编辑按钮进行修改。')
+    // 可选：入库后自动生成快照
+    // autoGenerateSnapshot()
+  } catch(e) {
+    console.error(e)
+    alert('入库失败')
+  }
+}

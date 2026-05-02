@@ -1,0 +1,46 @@
+
+
+/* 美化弹窗按钮 */
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.modal-actions button {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+  outline: none;
+}
+.cancel-btn {
+  background: var(--surface-light);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color) !important;
+}
+.cancel-btn:hover {
+  background: var(--border-color);
+  color: var(--text-primary);
+}
+.primary-btn {
+  background: var(--primary-color);
+  color: white;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.primary-btn:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+.delete-btn-danger {
+  background: transparent;
+  color: #e74c3c;
+  border: 1px solid #e74c3c !important;
+}
+.delete-btn-danger:hover {
+  background: #e74c3c;
+  color: white;
+}

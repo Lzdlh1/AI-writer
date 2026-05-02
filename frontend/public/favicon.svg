@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+  <!-- 书本主体 -->
+  <path d="M6 38V10C6 8.5 7.5 7 10 7H24V41H10C7.5 41 6 39.5 6 38Z" fill="white" stroke="black" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M24 41H38C40.5 41 42 39.5 42 38V10C42 8.5 40.5 7 38 7H24V41Z" fill="white" stroke="black" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- 书脊线 -->
+  <line x1="24" y1="7" x2="24" y2="41" stroke="black" stroke-width="2.5"/>
+  <!-- 书页横线 -->
+  <line x1="12" y1="15" x2="20" y2="15" stroke="black" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="12" y1="21" x2="20" y2="21" stroke="black" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="28" y1="15" x2="36" y2="15" stroke="black" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="28" y1="21" x2="36" y2="21" stroke="black" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="12" y1="27" x2="20" y2="27" stroke="black" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="28" y1="27" x2="36" y2="27" stroke="black" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- 右上角圆圈 -->
+  <circle cx="39" cy="9" r="8" fill="white" stroke="black" stroke-width="2"/>
+  <!-- 圆圈内 AI 文字 -->
+  <text x="39" y="12.5" text-anchor="middle" font-size="9" font-weight="bold" font-family="Arial, sans-serif" fill="black">AI</text>
+</svg>
