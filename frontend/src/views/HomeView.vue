@@ -38,16 +38,16 @@
         </div>
 
         <!-- 书籍列表 -->
-        <div v-else class="grid" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--spacer-16);">
+        <div v-else class="book-grid">
 
           <article v-for="book in books" :key="book.id"
             class="group ds-card relative flex flex-col overflow-hidden cursor-pointer transition-all duration-200 hover:-translate-y-1.5 hover:shadow-[0_16px_40px_rgba(0,0,0,0.35)] hover:[border-color:var(--border-brand)]"
             style="padding: 0;" @click="openWorkspace(book.id)">
-            <div class="flex items-center justify-center shrink-0"
-              style="height: 140px; background: linear-gradient(135deg, var(--bg-base-secondary), var(--bg-overlay-l1)); border-bottom: 1px solid var(--border-neutral-l1);">
-              <span class="select-none leading-none" style="font-size: 3rem; font-weight: 600; color: var(--text-secondary); opacity: 0.55;">{{ book.title.charAt(0) }}</span>
+            <div class="flex items-center justify-center shrink-0 book-cover"
+              style="background: linear-gradient(135deg, var(--bg-base-secondary), var(--bg-overlay-l1)); border-bottom: 1px solid var(--border-neutral-l1);">
+              <span class="select-none leading-none" style="font-size: 2.4rem; font-weight: 600; color: var(--text-secondary); opacity: 0.55;">{{ book.title.charAt(0) }}</span>
             </div>
-            <div class="flex flex-col gap-1.5 p-4">
+            <div class="flex flex-col gap-1.5 p-3">
               <div class="flex items-start justify-between gap-2">
                 <h3 class="min-w-0 truncate" style="font-size: var(--body-base-font-size, 13px); font-weight: 600; color: var(--text-default);">{{ book.title }}</h3>
                 <button type="button" :aria-label="`删除 ${book.title}`"
@@ -64,8 +64,8 @@
           <!-- 新建卡片 -->
           <button type="button"
             class="group flex flex-col items-center justify-center gap-3 cursor-pointer border border-dashed transition-all duration-200 hover:-translate-y-1.5 hover:[border-color:var(--border-brand)] hover:bg-[color:var(--bg-overlay-l2)]"
-            style="border-radius: var(--radius-8); min-height: 240px; border-color: var(--border-neutral-l2); background: var(--bg-overlay-l1); color: var(--text-secondary);" @click="showCreateModal = true">
-            <span class="select-none leading-none" style="font-size: 3rem; font-weight: 600; color: var(--text-secondary); opacity: 0.7;">+</span>
+            style="border-radius: var(--radius-8); min-height: 190px; border-color: var(--border-neutral-l2); background: var(--bg-overlay-l1); color: var(--text-secondary);" @click="showCreateModal = true">
+            <span class="select-none leading-none" style="font-size: 2.4rem; font-weight: 600; color: var(--text-secondary); opacity: 0.7;">+</span>
             <span style="font-size: var(--body-base-font-size, 13px); font-weight: 500;">新建作品</span>
           </button>
 
@@ -198,5 +198,22 @@ onMounted(() => {
   height: 100%;
   display: flex;
   flex-direction: column;
+}
+
+/* 书架网格：手机 2 列，桌面自适应 */
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacer-12);
+}
+.book-cover {
+  height: 110px;
+}
+@media (min-width: 768px) {
+  .book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacer-16); }
+  .book-cover { height: 140px; }
+}
+@media (min-width: 1200px) {
+  .book-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 </style>

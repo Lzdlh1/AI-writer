@@ -112,7 +112,7 @@
       </section>
 
       <!-- 右侧面板 -->
-      <aside class="ws-panel" aria-label="右侧面板">
+      <aside class="ws-panel" :class="{ 'is-open': rightSidebarOpen }" aria-label="右侧面板">
         <header class="ws-panel-head">
           <h2 style="font-size:var(--heading-2xs-font-size);font-weight:600;color:var(--text-default)">{{ panelTitles[rightSidebarTab] }}</h2>
           <button type="button" class="ds-composer__icon-btn ws-only-narrow" aria-label="收起面板" title="收起面板" @click="rightSidebarOpen = false">
@@ -760,7 +760,7 @@
       </aside>
 
       <!-- 功能导航 rail -->
-      <nav class="ws-rail" aria-label="功能导航">
+      <nav class="ws-rail" :class="{ 'is-open': isMobileSidebarOpen }" aria-label="功能导航">
         <button
           v-for="tab in railTabs"
           :key="tab.key"
@@ -779,6 +779,9 @@
         </button>
       </nav>
     </div>
+
+    <!-- 移动端抽屉遮罩 -->
+    <div v-if="isNarrow && (rightSidebarOpen || isMobileSidebarOpen)" class="ws-mask" @click="closeMobileDrawers"></div>
 
     <!-- ═══ 弹窗：章节编辑 ═══ -->
     <div v-if="showChapterModal" class="ws-overlay" @click.self="closeChapterModal">
@@ -1210,7 +1213,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 type ChatRole = 'system' | 'user' | 'ai'
@@ -1473,6 +1476,31 @@ const toggleFullscreen = () => {
 
 const toggleMobileRail = () => {
   isMobileSidebarOpen.value = !isMobileSidebarOpen.value
+}
+
+// 移动端（<=960px）窄屏响应式判断
+const isNarrow = ref(window.innerWidth <= 960)
+const onResizeNarrow = () => {
+  isNarrow.value = window.innerWidth <= 960
+  if (!isNarrow.value) {
+    // 回到桌面宽度时复位移动端抽屉状态
+    isMobileSidebarOpen.value = false
+  }
+}
+onMounted(() => {
+  window.addEventListener('resize', onResizeNarrow)
+  if (isNarrow.value) {
+    // 窄屏下初始收起右侧面板，避免遮挡聊天区
+    rightSidebarOpen.value = false
+  }
+})
+onUnmounted(() => {
+  window.removeEventListener('resize', onResizeNarrow)
+})
+
+const closeMobileDrawers = () => {
+  isMobileSidebarOpen.value = false
+  rightSidebarOpen.value = false
 }
 
 const plotOutline = ref('')
@@ -1938,14 +1966,15 @@ const goHome = () => {
 const toggleRightTab = (tab: SidebarTab) => {
   if (rightSidebarOpen.value && rightSidebarTab.value === tab) {
     rightSidebarOpen.value = false
-    if (window.innerWidth <= 768) {
+    if (isNarrow.value) {
       isMobileSidebarOpen.value = false
     }
   } else {
     rightSidebarTab.value = tab
     rightSidebarOpen.value = true
-    if (window.innerWidth <= 768) {
-      isMobileSidebarOpen.value = true
+    if (isNarrow.value) {
+      // 窄屏下：点击 rail 图标 → 关闭 rail 抽屉、打开面板抽屉
+      isMobileSidebarOpen.value = false
     }
   }
 }
@@ -4618,12 +4647,48 @@ details[open].ws-think > .ws-think__summary .ws-think__chev { transform: rotate(
 /* 输入框内的 icon 颜色继承 */
 .ds-composer__send[disabled] { opacity: .4; cursor: not-allowed; }
 
-/* 窄屏适配 */
+/* 窄屏适配：panel / rail 变为右侧抽屉 */
 @media (max-width: 960px) {
   .ws-only-narrow { display: inline-flex; }
   .ws-topbar__meta { display: none; }
-  .ws-panel { flex: 0 0 320px; width: 320px; }
-  .ws-rail { flex: 0 0 60px; width: 60px; }
+  .ws-panel {
+    position: fixed;
+    top: 56px;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(340px, 88vw);
+    transform: translateX(105%);
+    transition: transform .22s ease;
+    border-left: 1px solid var(--border-neutral-l1);
+    box-shadow: var(--shadow-lg);
+  }
+  .ws-panel.is-open { transform: translateX(0); }
+  .ws-rail {
+    position: fixed;
+    top: 56px;
+    right: 0;
+    bottom: 0;
+    z-index: 41;
+    transform: translateX(105%);
+    transition: transform .22s ease;
+    border-left: 1px solid var(--border-neutral-l1);
+  }
+  .ws-rail.is-open { transform: translateX(0); }
+  .ws-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: var(--special-bgtabsoverlay);
+    backdrop-filter: blur(2px);
+  }
+  /* 聊天区输入框：隐藏按键提示，压缩间距 */
+  .ws-composer__tools > span { display: none; }
+  .ws-composer-wrap { padding: var(--spacer-8) var(--spacer-8); }
+  .ws-chat__scroll { padding: var(--spacer-12); }
+  .ws-message { max-width: 90%; }
+  /* 输入框在多行时限制高度，避免遮挡 */
+  .ds-composer__input { max-height: 120px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ws-caret, .typing-indicator { animation: none; }
