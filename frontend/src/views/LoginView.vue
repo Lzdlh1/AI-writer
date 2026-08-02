@@ -60,6 +60,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { getApiBase } from '../utils/api'
 
 const router = useRouter()
 const hasAdmin = ref(true)
@@ -81,22 +82,23 @@ const checkServer = async () => {
   serverError.value = ''
   try {
     const res = await fetch('/api/auth/check')
-    if (!res.ok) throw new Error('bad status')
+    if (!res.ok) throw new Error('HTTP ' + res.status)
     const data = await res.json()
     hasAdmin.value = data.hasAdmin
     connected.value = true
-  } catch (e) {
+  } catch (e: any) {
     connected.value = false
-    serverError.value = '无法连接到该服务器，请检查地址（需包含 http:// 和端口，且手机能访问该地址）'
+    const url = getApiBase() + '/api/auth/check'
+    serverError.value = `请求 ${url} 失败：${e?.message || e}`
   } finally {
     connecting.value = false
   }
 }
 
 const saveServerUrl = async () => {
-  const val = serverUrl.value.trim()
-  localStorage.setItem('server_url', val)
-  if (isNativeApp && !val) {
+  serverUrl.value = getApiBase()
+  localStorage.setItem('server_url', serverUrl.value)
+  if (isNativeApp && !serverUrl.value.trim()) {
     connected.value = false
     serverError.value = '请先填写你的服务器地址（App 版必填）'
     return

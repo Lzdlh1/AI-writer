@@ -3,9 +3,17 @@
 // - App 版（Capacitor 打包）：用户在应用内「服务器设置」中填写自己的服务器地址，
 //   保存到 localStorage（key: server_url），所有 API 请求与图片均基于该地址
 // 这样源码不包含任何具体服务器信息，任何人拿到源码/安装包都只能连自己的服务器。
+
+// 规范化用户填写的地址：缺失协议时自动补 http://，去掉末尾斜杠
+const normalizeBase = (raw: string): string => {
+  let v = raw.trim().replace(/\/+$/, '')
+  if (v && !/^https?:\/\//i.test(v)) v = 'http://' + v
+  return v
+}
+
 export const getApiBase = (): string => {
   const saved = localStorage.getItem('server_url')
-  if (saved && saved.trim()) return saved.trim().replace(/\/+$/, '')
+  if (saved && saved.trim()) return normalizeBase(saved)
   return (import.meta.env.VITE_API_BASE as string) || ''
 }
 
