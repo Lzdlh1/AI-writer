@@ -15,6 +15,8 @@
         <h2 v-else-if="currentMenu === 'api'">模型 API</h2>
         
         <h2 v-else-if="currentMenu === 'data'">数据管理</h2>
+        <h2 v-else-if="currentMenu === 'repo'">全局仓库</h2>
+        <h2 v-else-if="currentMenu === 'exportConfig'">导出设置</h2>
         <button class="close-btn" v-if="currentMenu === 'main'" @click="toggleSidebar">✖</button>
       </div>
 
@@ -37,6 +39,18 @@
             <span class="arrow">></span>
           </button>
 
+          <button class="menu-item" @click="currentMenu='repo'; loadAllRepos()">
+            <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg></span>
+            <span class="text">全局设定仓库</span>
+            <span class="arrow">></span>
+          </button>
+
+          <button class="menu-item" @click="currentMenu = 'exportConfig'">
+            <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+            <span class="text">TXT 导出设置</span>
+            <span class="arrow">></span>
+          </button>
+
           <button class="menu-item" @click="currentMenu = 'recycle'; fetchRecycleBooks()">
             <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>
             <span class="text">回收站</span>
@@ -48,7 +62,7 @@
         <section v-else-if="currentMenu === 'api'" class="settings-section animate-slide-in">
           <h3>大模型 API 管理</h3>
 
-          <div class="key-group" style="margin-bottom:15px; padding:10px; border-radius:6px; border:1px solid var(--primary-color); background: rgba(74, 144, 226, 0.05);">
+          <div class="key-group" style="margin-bottom:15px; padding:10px; border-radius:6px; border:1px solid var(--primary-color); background: var(--bg-brand-popup);">
             <label style="display:flex; align-items:center; cursor:pointer; color:var(--primary-color); margin-bottom:0; font-weight:bold;">
               <input type="checkbox" v-model="useGlobalProxy" style="margin:0 8px 0 0; width:16px; height:16px; accent-color: var(--primary-color);" />
               全局使用中转/聚合接口 (One-API等)
@@ -69,13 +83,13 @@
                 <strong>{{ provider.label }}</strong>
                 <span style="font-size:11px; color:var(--text-muted);">
                   {{ provider.builtIn ? '内建' : '自定义' }}
-                  <span v-if="provider.apiKey" style="color:#2ecc71; margin-left:6px;">✓ Key 已设</span>
-                  <span v-else style="color:#e74c3c; margin-left:6px;">未设置 Key</span>
+                  <span v-if="provider.apiKey" style="color:var(--status-success-default); margin-left:6px;">✓ Key 已设</span>
+                  <span v-else style="color:var(--status-error-default); margin-left:6px;">未设置 Key</span>
                 </span>
               </div>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button class="outline-btn-sm" @click="openProviderModal(provider)" style="flex:1; min-width:60px; padding:5px 10px; border:1px solid var(--border-color); background:transparent; color:var(--text-color); border-radius:4px; cursor:pointer; font-size:12px;">编辑 Key / 模型</button>
-                <button v-if="!provider.builtIn" class="outline-btn-sm" @click="removeProvider(provider.id)" style="padding:5px 10px; border:1px solid #e74c3c; background:transparent; color:#e74c3c; border-radius:4px; cursor:pointer; font-size:12px;">删除</button>
+                <button v-if="!provider.builtIn" class="outline-btn-sm" @click="removeProvider(provider.id)" style="padding:5px 10px; border:1px solid var(--status-error-default); background:transparent; color:var(--status-error-default); border-radius:4px; cursor:pointer; font-size:12px;">删除</button>
               </div>
             </div>
           </div>
@@ -111,7 +125,7 @@
               <label>API Key</label>
               <div style="display:flex; gap:8px;">
                 <input v-model="editingProvider!.apiKey" type="password" placeholder="sk-..." style="flex:1;" />
-                <button v-if="editingProvider!.apiKey" @click="editingProvider!.apiKey = ''" style="padding:0 10px; border:none; border-radius:4px; background:#e74c3c; color:white; font-size:12px; cursor:pointer;">清除</button>
+                <button v-if="editingProvider!.apiKey" @click="editingProvider!.apiKey = ''" style="padding:0 10px; border:none; border-radius:4px; background:var(--status-error-default); color:var(--text-onbrand); font-size:12px; cursor:pointer;">清除</button>
               </div>
             </div>
 
@@ -119,12 +133,12 @@
               <label>可用模型列表</label>
               <div v-for="(m, idx) in editingProvider?.models" :key="idx" style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
                 <span style="flex:1; font-size:13px;">{{ m.name }} (<code style="background:var(--hover-bg); padding:1px 4px; border-radius:3px; font-size:12px;">{{ m.value }}</code>)</span>
-                <button @click="removeModelFromEditingProvider(idx)" style="background:none; border:none; color:#e74c3c; cursor:pointer; font-size:14px; padding:2px;">✕</button>
+                <button @click="removeModelFromEditingProvider(idx)" style="background:none; border:none; color:var(--status-error-default); cursor:pointer; font-size:14px; padding:2px;">✕</button>
               </div>
               <div style="display:flex; gap:6px; margin-top:6px;">
                 <input v-model="newModelDraft.name" placeholder="模型名（如 GPT-4o）" style="flex:2; padding:0.4rem; border:1px solid var(--border-color); background:var(--bg-color); color:var(--text-color); border-radius:4px; font-size:12px;" />
                 <input v-model="newModelDraft.value" placeholder="模型ID（如 gpt-4o）" style="flex:2; padding:0.4rem; border:1px solid var(--border-color); background:var(--bg-color); color:var(--text-color); border-radius:4px; font-size:12px;" />
-                <button @click="addModelToEditingProvider" style="padding:0.4rem 0.8rem; border:1px solid var(--primary-color); background:var(--primary-color); color:white; border-radius:4px; cursor:pointer; font-size:12px;">添加</button>
+                <button @click="addModelToEditingProvider" style="padding:0.4rem 0.8rem; border:1px solid var(--primary-color); background:var(--primary-color); color:var(--text-onbrand); border-radius:4px; cursor:pointer; font-size:12px;">添加</button>
               </div>
             </div>
 
@@ -181,7 +195,7 @@
               <span style="font-weight: 500; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px;">{{ book.title }}</span>
               <div style="display:flex; gap: 6px;">
                 <button class="outline-btn" style="padding: 4px 8px; font-size: 12px; width: auto;" @click="restoreBook(book.id)">恢复</button>
-                <button class="outline-btn" style="padding: 4px 8px; font-size: 12px; width: auto; color: #e74c3c; border-color: #e74c3c;" @click="hardDeleteBook(book.id)">彻底删除</button>
+                <button class="outline-btn" style="padding: 4px 8px; font-size: 12px; width: auto; color: var(--status-error-default); border-color: var(--status-error-default);" @click="hardDeleteBook(book.id)">彻底删除</button>
               </div>
             </div>
           </div>
@@ -226,6 +240,177 @@
           </div>
           <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px;">注意：导入数据会覆盖当前系统中的所有小说和设定，请谨慎操作。</p>
         </section>
+
+        <!-- 全局设定仓库 -->
+        <section v-else-if="currentMenu === 'repo'" class="settings-section animate-slide-in">
+          <div class="sub-tab-bar" style="margin-bottom:1rem;">
+            <button class="sub-tab-btn" :class="{ active: repoSubTab === 'presets' }" @click="repoSubTab = 'presets'">设定预设</button>
+            <button class="sub-tab-btn" :class="{ active: repoSubTab === 'mods' }" @click="repoSubTab = 'mods'">MOD 仓库</button>
+            <button class="sub-tab-btn" :class="{ active: repoSubTab === 'skills' }" @click="repoSubTab = 'skills'">技能卡仓库</button>
+          </div>
+
+          <!-- 设定预设仓库 -->
+          <div v-if="repoSubTab === 'presets'">
+            <div v-if="editingPreset && !editingPreset.id" class="repo-item" style="margin-bottom:10px; padding:10px; border:2px solid var(--primary-color); border-radius:8px;">
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <input v-model="editingPreset.keyword" class="edit-input" placeholder="词条名" style="padding:6px;" />
+                <select v-model="editingPreset.category" class="mini-select" style="width:100%;">
+                  <option value="character">角色</option>
+                  <option value="location">地点</option>
+                  <option value="lore">设定</option>
+                  <option value="item">道具</option>
+                  <option value="logic">逻辑</option>
+                  <option value="style">风格</option>
+                </select>
+                <input v-model="editingPreset.extra_keys" class="edit-input" placeholder="额外触发关键词（逗号分隔）" style="padding:6px;" />
+                <textarea v-model="editingPreset.content" rows="4" class="edit-input" placeholder="内容" style="padding:6px;"></textarea>
+                <input v-model.number="editingPreset.priority" type="number" class="edit-input" placeholder="优先级" style="padding:6px; width:80px;" />
+                <div style="display:flex;gap:6px;">
+                  <button class="save-btn" style="padding:4px 12px;font-size:12px;" @click="savePreset">创建</button>
+                  <button style="background:var(--border-color);border:none;padding:4px 12px;border-radius:4px;cursor:pointer;font-size:12px;" @click="editingPreset = null">取消</button>
+                </div>
+              </div>
+            </div>
+            <div v-for="p in globalPresetList" :key="p.id" class="repo-item" style="margin-bottom:10px; padding:10px; border:1px solid var(--border-color); border-radius:8px;">
+              <div v-if="editingPreset && editingPreset.id === p.id" style="display:flex;flex-direction:column;gap:8px;">
+                <input v-model="editingPreset.keyword" class="edit-input" placeholder="词条名" style="padding:6px;" />
+                <select v-model="editingPreset.category" class="mini-select" style="width:100%;">
+                  <option value="character">角色</option>
+                  <option value="location">地点</option>
+                  <option value="lore">设定</option>
+                  <option value="item">道具</option>
+                  <option value="logic">逻辑</option>
+                  <option value="style">风格</option>
+                </select>
+                <input v-model="editingPreset.extra_keys" class="edit-input" placeholder="额外触发关键词（逗号分隔）" style="padding:6px;" />
+                <textarea v-model="editingPreset.content" rows="4" class="edit-input" placeholder="内容" style="padding:6px;"></textarea>
+                <input v-model.number="editingPreset.priority" type="number" class="edit-input" placeholder="优先级" style="padding:6px; width:80px;" />
+                <div style="display:flex;gap:6px;">
+                  <button class="save-btn" style="padding:4px 12px;font-size:12px;" @click="savePreset">保存</button>
+                  <button style="background:var(--border-color);border:none;padding:4px 12px;border-radius:4px;cursor:pointer;font-size:12px;" @click="editingPreset = null">取消</button>
+                </div>
+              </div>
+              <div v-else>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-weight:bold;font-size:13px;">[{{ categoryLabel(p.category) }}] {{ p.keyword }}</span>
+                  <div style="display:flex;gap:6px;">
+                    <button class="icon-btn sm" style="font-size:12px;padding:2px 8px;" @click="startEditPreset(p)">编辑</button>
+                    <button style="color:var(--status-error-active);background:none;border:none;cursor:pointer;font-size:12px;" @click="deletePreset(p.id)">删除</button>
+                  </div>
+                </div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;white-space:pre-wrap;max-height:80px;overflow:hidden;">{{ p.content?.slice(0, 150) || '(无内容)' }}</div>
+              </div>
+            </div>
+            <button class="add-item-btn" @click="createPreset">+ 新建预设条目</button>
+          </div>
+
+          <!-- MOD 仓库 -->
+          <div v-if="repoSubTab === 'mods'">
+            <div v-if="editingModPreset && !editingModPreset.id" class="repo-item" style="margin-bottom:10px; padding:10px; border:2px solid var(--primary-color); border-radius:8px;">
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <input v-model="editingModPreset.name" class="edit-input" placeholder="名称" style="padding:6px;" />
+                <textarea v-model="editingModPreset.description" rows="2" class="edit-input" placeholder="描述" style="padding:6px;"></textarea>
+                <textarea v-model="editingModPreset.system_override" rows="4" class="edit-input" placeholder="System Prompt 覆写" style="padding:6px;"></textarea>
+                <textarea v-model="editingModPreset.banned_words" rows="2" class="edit-input" placeholder="违禁词" style="padding:6px;"></textarea>
+                <textarea v-model="editingModPreset.examples" rows="4" class="edit-input" placeholder="Few-Shot 示例" style="padding:6px;"></textarea>
+                <input v-model="editingModPreset.sensory_override" class="edit-input" placeholder="感官覆写" style="padding:6px;" />
+                <input v-model="editingModPreset.director_hints" class="edit-input" placeholder="导演提示" style="padding:6px;" />
+                <input v-model.number="editingModPreset.priority" type="number" class="edit-input" placeholder="优先级" style="padding:6px; width:80px;" />
+                <div style="display:flex;gap:6px;">
+                  <button class="save-btn" style="padding:4px 12px;font-size:12px;" @click="saveModPreset">创建</button>
+                  <button style="background:var(--border-color);border:none;padding:4px 12px;border-radius:4px;cursor:pointer;font-size:12px;" @click="editingModPreset = null">取消</button>
+                </div>
+              </div>
+            </div>
+            <div v-for="m in modPresetList" :key="m.id" class="repo-item" style="margin-bottom:10px; padding:10px; border:1px solid var(--border-color); border-radius:8px;">
+              <div v-if="editingModPreset && editingModPreset.id === m.id" style="display:flex;flex-direction:column;gap:8px;">
+                <input v-model="editingModPreset.name" class="edit-input" placeholder="名称" style="padding:6px;" />
+                <textarea v-model="editingModPreset.description" rows="2" class="edit-input" placeholder="描述" style="padding:6px;"></textarea>
+                <textarea v-model="editingModPreset.system_override" rows="4" class="edit-input" placeholder="System Prompt 覆写" style="padding:6px;"></textarea>
+                <textarea v-model="editingModPreset.banned_words" rows="2" class="edit-input" placeholder="违禁词" style="padding:6px;"></textarea>
+                <textarea v-model="editingModPreset.examples" rows="4" class="edit-input" placeholder="Few-Shot 示例" style="padding:6px;"></textarea>
+                <input v-model="editingModPreset.sensory_override" class="edit-input" placeholder="感官覆写" style="padding:6px;" />
+                <input v-model="editingModPreset.director_hints" class="edit-input" placeholder="导演提示" style="padding:6px;" />
+                <input v-model.number="editingModPreset.priority" type="number" class="edit-input" placeholder="优先级" style="padding:6px; width:80px;" />
+                <div style="display:flex;gap:6px;">
+                  <button class="save-btn" style="padding:4px 12px;font-size:12px;" @click="saveModPreset">保存</button>
+                  <button style="background:var(--border-color);border:none;padding:4px 12px;border-radius:4px;cursor:pointer;font-size:12px;" @click="editingModPreset = null">取消</button>
+                </div>
+              </div>
+              <div v-else>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-weight:bold;font-size:13px;">{{ m.name }}</span>
+                  <div style="display:flex;gap:6px;">
+                    <button class="icon-btn sm" style="font-size:12px;padding:2px 8px;" @click="startEditModPreset(m)">编辑</button>
+                    <button style="color:var(--status-error-active);background:none;border:none;cursor:pointer;font-size:12px;" @click="deleteModPreset(m.id)">删除</button>
+                  </div>
+                </div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">{{ m.description || '无描述' }}</div>
+              </div>
+            </div>
+            <button class="add-item-btn" @click="createModPreset">+ 新建 MOD 预设</button>
+          </div>
+
+          <!-- 技能卡仓库 -->
+          <div v-if="repoSubTab === 'skills'">
+            <div v-if="editingSkillPreset && !editingSkillPreset.id" class="repo-item" style="margin-bottom:10px; padding:10px; border:2px solid var(--primary-color); border-radius:8px;">
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <input v-model="editingSkillPreset.name" class="edit-input" placeholder="名称" style="padding:6px;" />
+                <input v-model="editingSkillPreset.description" class="edit-input" placeholder="触发词" style="padding:6px;" />
+                <textarea v-model="editingSkillPreset.content" rows="5" class="edit-input" placeholder="内容" style="padding:6px;"></textarea>
+                <input v-model.number="editingSkillPreset.priority" type="number" class="edit-input" placeholder="优先级" style="padding:6px; width:80px;" />
+                <div style="display:flex;gap:6px;">
+                  <button class="save-btn" style="padding:4px 12px;font-size:12px;" @click="saveSkillPreset">创建</button>
+                  <button style="background:var(--border-color);border:none;padding:4px 12px;border-radius:4px;cursor:pointer;font-size:12px;" @click="editingSkillPreset = null">取消</button>
+                </div>
+              </div>
+            </div>
+            <div v-for="s in skillPresetList" :key="s.id" class="repo-item" style="margin-bottom:10px; padding:10px; border:1px solid var(--border-color); border-radius:8px;">
+              <div v-if="editingSkillPreset && editingSkillPreset.id === s.id" style="display:flex;flex-direction:column;gap:8px;">
+                <input v-model="editingSkillPreset.name" class="edit-input" placeholder="名称" style="padding:6px;" />
+                <input v-model="editingSkillPreset.description" class="edit-input" placeholder="触发词" style="padding:6px;" />
+                <textarea v-model="editingSkillPreset.content" rows="5" class="edit-input" placeholder="内容" style="padding:6px;"></textarea>
+                <input v-model.number="editingSkillPreset.priority" type="number" class="edit-input" placeholder="优先级" style="padding:6px; width:80px;" />
+                <div style="display:flex;gap:6px;">
+                  <button class="save-btn" style="padding:4px 12px;font-size:12px;" @click="saveSkillPreset">保存</button>
+                  <button style="background:var(--border-color);border:none;padding:4px 12px;border-radius:4px;cursor:pointer;font-size:12px;" @click="editingSkillPreset = null">取消</button>
+                </div>
+              </div>
+              <div v-else>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-weight:bold;font-size:13px;">{{ s.name }}</span>
+                  <div style="display:flex;gap:6px;">
+                    <button class="icon-btn sm" style="font-size:12px;padding:2px 8px;" @click="startEditSkillPreset(s)">编辑</button>
+                    <button style="color:var(--status-error-active);background:none;border:none;cursor:pointer;font-size:12px;" @click="deleteSkillPreset(s.id)">删除</button>
+                  </div>
+                </div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">触发词：{{ s.description || '无' }}</div>
+              </div>
+            </div>
+            <button class="add-item-btn" @click="createSkillPreset">+ 新建技能卡预设</button>
+          </div>
+        </section>
+
+        <!-- TXT 导出设置 -->
+        <section v-else-if="currentMenu === 'exportConfig'" class="settings-section animate-slide-in">
+          <h3>TXT 导出内容选择</h3>
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">勾选你希望导出到 TXT 的内容板块，选好后在任意书籍章节页点击「导出 TXT」即可。</p>
+
+          <div v-for="item in exportSections" :key="item.key" class="form-group" style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border-color);">
+            <div>
+              <label :for="'exp-'+item.key" style="font-size:14px;cursor:pointer;">{{ item.label }}</label>
+              <span style="font-size:11px;color:var(--text-muted);margin-left:6px;">{{ item.desc }}</span>
+            </div>
+            <label class="switch-label" style="flex-shrink:0;">
+              <span class="switch">
+                <input :id="'exp-'+item.key" type="checkbox" v-model="item.enabled" @change="saveExportConfig" />
+                <span class="slider"></span>
+              </span>
+            </label>
+          </div>
+
+          <button class="save-btn" style="margin-top:16px;" @click="saveExportConfig">保存导出设置</button>
+        </section>
       </div>
     </aside>
 
@@ -252,6 +437,39 @@ interface Provider {
   apiKey: string
   models: { name: string; value: string }[]
   builtIn: boolean
+}
+
+interface GlobalPreset {
+  id?: number
+  category: string
+  keyword: string
+  extra_keys: string
+  content: string
+  image: string
+  priority: number
+  load_type: string
+  load_frequency: number
+  is_active: boolean
+}
+
+interface ModPreset {
+  id?: number
+  name: string
+  description: string
+  system_override: string
+  banned_words: string
+  examples: string
+  sensory_override: string
+  director_hints: string
+  priority: number
+}
+
+interface SkillPreset {
+  id?: number
+  name: string
+  description: string
+  content: string
+  priority: number
 }
 
 const BUILTIN_PROVIDER_DEFS: Provider[] = [
@@ -304,6 +522,14 @@ const isSavingParams = ref(false)
 const isExporting = ref(false)
 const isImporting = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
+
+const repoSubTab = ref<'presets' | 'mods' | 'skills'>('presets')
+const globalPresetList = ref<GlobalPreset[]>([])
+const modPresetList = ref<ModPreset[]>([])
+const skillPresetList = ref<SkillPreset[]>([])
+const editingPreset = ref<GlobalPreset | null>(null)
+const editingModPreset = ref<ModPreset | null>(null)
+const editingSkillPreset = ref<SkillPreset | null>(null)
 
 const recycleBooks = ref<any[]>([])
 
@@ -413,6 +639,218 @@ const importData = async (e: Event) => {
     isImporting.value = false
     target.value = ''
   }
+}
+
+// ========== 全局仓库 ==========
+const loadAllRepos = () => {
+  fetchGlobalPresets()
+  fetchModPresets()
+  fetchSkillPresets()
+}
+
+const fetchGlobalPresets = async () => {
+  try {
+    const res = await fetch('/api/presets')
+    const data = await res.json()
+    globalPresetList.value = data.data || []
+  } catch (_e) {}
+}
+
+const fetchModPresets = async () => {
+  try {
+    const res = await fetch('/api/mod-presets')
+    const data = await res.json()
+    modPresetList.value = data.data || []
+  } catch (_e) {}
+}
+
+const fetchSkillPresets = async () => {
+  try {
+    const res = await fetch('/api/skill-presets')
+    const data = await res.json()
+    skillPresetList.value = data.data || []
+  } catch (_e) {}
+}
+
+const categoryLabel = (cat: string) => {
+  const map: Record<string, string> = { character: '角色', location: '地点', lore: '设定', item: '道具', logic: '逻辑', style: '风格' }
+  return map[cat] || cat
+}
+
+// --- 设定预设 ---
+const startEditPreset = (p: GlobalPreset) => {
+  editingPreset.value = { ...p }
+}
+
+const createPreset = () => {
+  editingPreset.value = {
+    category: 'character',
+    keyword: '',
+    extra_keys: '',
+    content: '',
+    image: '',
+    priority: 50,
+    load_type: 'auto',
+    load_frequency: 10,
+    is_active: true,
+  }
+}
+
+const savePreset = async () => {
+  const p = editingPreset.value
+  if (!p) return
+  try {
+    const res = await fetch('/api/presets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(p),
+    })
+    if (!res.ok) throw new Error('保存失败')
+    editingPreset.value = null
+    await fetchGlobalPresets()
+  } catch (_e) {
+    alert('保存失败')
+  }
+}
+
+const deletePreset = async (id: number | undefined) => {
+  if (!id || !confirm('确定删除此预设条目？')) return
+  try {
+    await fetch(`/api/presets/${id}`, { method: 'DELETE' })
+    await fetchGlobalPresets()
+  } catch (_e) {
+    alert('删除失败')
+  }
+}
+
+// --- MOD 预设 ---
+const startEditModPreset = (m: ModPreset) => {
+  editingModPreset.value = { ...m }
+}
+
+const createModPreset = () => {
+  editingModPreset.value = {
+    name: '',
+    description: '',
+    system_override: '',
+    banned_words: '',
+    examples: '',
+    sensory_override: '',
+    director_hints: '',
+    priority: 50,
+  }
+}
+
+const saveModPreset = async () => {
+  const m = editingModPreset.value
+  if (!m) return
+  try {
+    const res = await fetch('/api/mod-presets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(m),
+    })
+    if (!res.ok) throw new Error('保存失败')
+    editingModPreset.value = null
+    await fetchModPresets()
+  } catch (_e) {
+    alert('保存失败')
+  }
+}
+
+const deleteModPreset = async (id: number | undefined) => {
+  if (!id || !confirm('确定删除此 MOD 预设？')) return
+  try {
+    await fetch(`/api/mod-presets/${id}`, { method: 'DELETE' })
+    await fetchModPresets()
+  } catch (_e) {
+    alert('删除失败')
+  }
+}
+
+// --- 技能卡预设 ---
+const startEditSkillPreset = (s: SkillPreset) => {
+  editingSkillPreset.value = { ...s }
+}
+
+const createSkillPreset = () => {
+  editingSkillPreset.value = {
+    name: '',
+    description: '',
+    content: '',
+    priority: 50,
+  }
+}
+
+const saveSkillPreset = async () => {
+  const s = editingSkillPreset.value
+  if (!s) return
+  try {
+    const res = await fetch('/api/skill-presets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(s),
+    })
+    if (!res.ok) throw new Error('保存失败')
+    editingSkillPreset.value = null
+    await fetchSkillPresets()
+  } catch (_e) {
+    alert('保存失败')
+  }
+}
+
+const deleteSkillPreset = async (id: number | undefined) => {
+  if (!id || !confirm('确定删除此技能卡预设？')) return
+  try {
+    await fetch(`/api/skill-presets/${id}`, { method: 'DELETE' })
+    await fetchSkillPresets()
+  } catch (_e) {
+    alert('删除失败')
+  }
+}
+
+// ========== TXT 导出设置 ==========
+interface ExportSection {
+  key: string
+  label: string
+  desc: string
+  enabled: boolean
+}
+
+const exportSections = ref<ExportSection[]>([
+  { key: 'bookInfo', label: '书名信息',    desc: '(书名/简介/大纲/开始节点)', enabled: false },
+  { key: 'summary', label: '全书梗概',      desc: '',                           enabled: false },
+  { key: 'worldbook', label: '世界书设定',   desc: '(角色/地点/设定/道具)',       enabled: false },
+  { key: 'mods', label: '文风模块 (MOD)',     desc: '(System Prompt/违禁词/示例等)', enabled: false },
+  { key: 'skills', label: '技能卡 (Skill)',  desc: '',                           enabled: false },
+  { key: 'chapters', label: '章节正文',      desc: '',                           enabled: true },
+  { key: 'snapshots', label: '章节快照',     desc: '',                           enabled: false },
+  { key: 'chat', label: 'AI 对话 — 写作',     desc: '',                           enabled: false },
+  { key: 'discuss', label: 'AI 对话 — 讨论',  desc: '',                           enabled: false },
+])
+
+const EXPORT_CONFIG_KEY = 'txtexport_config'
+
+const loadExportConfig = () => {
+  try {
+    const saved = localStorage.getItem(EXPORT_CONFIG_KEY)
+    if (saved) {
+      const config = JSON.parse(saved) as Record<string, boolean>
+      for (const item of exportSections.value) {
+        if (config[item.key] !== undefined) {
+          item.enabled = config[item.key]
+        }
+      }
+    }
+  } catch (_e) {}
+}
+
+const saveExportConfig = () => {
+  const config: Record<string, boolean> = {}
+  for (const item of exportSections.value) {
+    config[item.key] = item.enabled
+  }
+  localStorage.setItem(EXPORT_CONFIG_KEY, JSON.stringify(config))
 }
 
 const toggleSidebar = () => {
@@ -582,292 +1020,481 @@ onMounted(() => {
       aiParams.value = { ...aiParams.value, ...JSON.parse(savedParams) }
     } catch(e) {}
   }
+  loadExportConfig()
 })
 </script>
 
 <style>
-/* 全局 CSS 变量系统 */
+/* ========== 设计系统 Token（双主题） ==========
+ * 暗色 = 新UI设计稿原始 token；亮色 = 同一设计语言的推导值。
+ * 旧变量名（--bg-color/--surface-bg/--primary-color...）全部映射到新 token，
+ * 保证现有组件平滑过渡。 */
+
+/* ---------- 亮色主题 ---------- */
 :root {
-  --bg-color: #f0f2f5;
-  --primary-color: #4A90E2;
-  --primary-hover: #357ABD;
-  --surface-bg: #ffffff;
-  --text-color: #2c3e50;
-  --text-muted: #7f8c8d;
-  --border-color: #e1e8ed;
-  --hover-bg: #f8f9fa;
-  --workspace-bg: #fdfdfd;
+  /* bg */
+  --bg-base-default: #f5f6f8;
+  --bg-base-secondary: #ffffff;
+  --bg-base-tertiary: #edeff2;
+  --bg-overlay-l1: rgba(15, 16, 20, 0.04);
+  --bg-overlay-l2: rgba(15, 16, 20, 0.06);
+  --bg-overlay-l3: rgba(15, 16, 20, 0.09);
+  --bg-overlay-l4: rgba(15, 16, 20, 0.13);
+  --bg-menu: #ffffff;
+  --bg-tooltip: #ffffff;
+
+  /* brand */
+  --bg-brand: #0fdc78;
+  --bg-brand-hover: #0ab861;
+  --bg-brand-disabled: rgba(15, 220, 120, 0.25);
+  --bg-brand-popup: rgba(15, 220, 120, 0.12);
+  --text-brand: #0fae66;
+  --text-brand-hover: #0a9455;
+  --border-brand: #0fdc78;
+
+  /* text */
+  --text-default: #1a1b1d;
+  --text-default-hover: #0c0c0d;
+  --text-default-active: #0c0c0d;
+  --text-secondary: #5a5e66;
+  --text-tertiary: #9aa0a8;
+  --text-disabled: #b6bac2;
+  --text-onbrand: #0c0c0d;
+  --text-onaccent: #0c0c0d;
+
+  /* icon */
+  --icon-default: #1a1b1d;
+  --icon-default-hover: #0c0c0d;
+  --icon-default-active: #0c0c0d;
+  --icon-secondary: #5a5e66;
+  --icon-tertiary: #9aa0a8;
+  --icon-disabled: #b6bac2;
+  --icon-onbrand: #0c0c0d;
+  --icon-onaccent: #0c0c0d;
+  --icon-brand: #0fdc78;
+  --icon-brand-hover: #0ab861;
+
+  /* border */
+  --border-neutral-l1: rgba(15, 16, 20, 0.08);
+  --border-neutral-l2: rgba(15, 16, 20, 0.13);
+  --border-neutral-l3: rgba(15, 16, 20, 0.18);
+  --border-contrast: #ffffff;
+
+  /* status */
+  --status-primary-default: #387bff;
+  --status-primary-hover: #4c88ff;
+  --status-primary-active: #1759dd;
+  --status-primary-surface-l1: rgba(53, 121, 255, 0.12);
+  --status-primary-surface-l2: rgba(53, 121, 255, 0.22);
+  --status-primary-surface-l3: rgba(53, 121, 255, 0.32);
+  --status-success-default: #0fae66;
+  --status-success-hover: #33c192;
+  --status-success-active: #0a9455;
+  --status-success-surface-l1: rgba(15, 220, 120, 0.12);
+  --status-success-surface-l2: rgba(15, 220, 120, 0.22);
+  --status-success-surface-l3: rgba(15, 220, 120, 0.32);
+  --status-alert-default: #b8860b;
+  --status-alert-hover: #d29d00;
+  --status-alert-active: #8a6500;
+  --status-alert-surface-l1: rgba(210, 157, 0, 0.12);
+  --status-alert-surface-l2: rgba(210, 157, 0, 0.22);
+  --status-alert-surface-l3: rgba(210, 157, 0, 0.32);
+  --status-warning-default: #b46510;
+  --status-warning-hover: #d27e24;
+  --status-warning-active: #8f4c08;
+  --status-warning-surface-l1: rgba(210, 126, 36, 0.12);
+  --status-warning-surface-l2: rgba(210, 126, 36, 0.22);
+  --status-warning-surface-l3: rgba(210, 126, 36, 0.32);
+  --status-error-default: #e63737;
+  --status-error-hover: #f65a5a;
+  --status-error-active: #b33636;
+  --status-error-surface-l1: rgba(246, 70, 70, 0.12);
+  --status-error-surface-l2: rgba(246, 70, 70, 0.22);
+  --status-error-surface-l3: rgba(246, 70, 70, 0.32);
+
+  /* accent */
+  --accent-teal: #0fae66;
+  --accent-coral: #f65a5a;
+  --accent-amber: #b8860b;
+  --accent-lime: #6ca30c;
+  --accent-cyan: #0a9dab;
+  --accent-blue: #3b6fd6;
+  --accent-magenta: #c64fd0;
+  --accent-violet: #7d5fd0;
+  --accent-slate: #5a5e66;
+
+  /* spacing / radius 共用（暗色同值） */
+  --radius-2: 2px;
+  --radius-4: 4px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-10: 10px;
+  --radius-full: 9999px;
+  --spacer-0: 0px;
+  --spacer-4: 4px;
+  --spacer-6: 6px;
+  --spacer-8: 8px;
+  --spacer-12: 12px;
+  --spacer-16: 16px;
+  --spacer-24: 24px;
+  --spacer-32: 32px;
+  --spacer-40: 40px;
+  --special-white: #ffffff;
+  --special-black: #000000;
+  --special-bgtabsoverlay: rgba(0, 0, 0, 0.2);
+  --bg-invert: #dadde5;
+  --bg-invert-hover: #edeff2;
+  --bg-invert-active: #979aa4;
+  --bg-invert-disabled: rgba(224, 226, 242, 0.12);
+
+  /* 旧变量映射 → 新 token */
+  --bg-color: var(--bg-base-default);
+  --surface-bg: var(--bg-base-secondary);
+  --workspace-bg: var(--bg-base-default);
+  --primary-color: var(--bg-brand);
+  --primary-hover: var(--bg-brand-hover);
+  --primary-light: var(--bg-brand-popup);
+  --primary-glow: rgba(15, 220, 120, 0.18);
+  --text-color: var(--text-default);
+  --text-muted: var(--text-tertiary);
+  --border-color: var(--border-neutral-l2);
+  --border-light: var(--border-neutral-l1);
+  --hover-bg: var(--bg-overlay-l2);
+  --success-color: var(--status-success-default);
+  --warning-color: var(--status-warning-default);
+  --danger-color: var(--status-error-default);
+  --danger-hover: var(--status-error-hover);
+  --radius-sm: var(--radius-4);
+  --radius-md: var(--radius-6);
+  --radius-lg: var(--radius-8);
+  --radius-xl: var(--radius-10);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.07);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.10);
+  --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.15);
+  --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  --font-sans: "SF Pro Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --font-family-default: "SF Pro Text", system-ui, -apple-system, sans-serif;
+  --font-family-heading: "SF Pro", system-ui, -apple-system, sans-serif;
+  --font-family-mono: "JetBrains Mono", system-ui, -apple-system, sans-serif;
 }
 
+/* ---------- 暗色主题（新UI设计稿原始值） ---------- */
 .dark {
-  --bg-color: #121212;
-  --surface-bg: #1e1e1e;
-  --text-color: #e0e0e0;
-  --text-muted: #9e9e9e;
-  --border-color: #333333;
-  --hover-bg: #2a2a2a;
-  --workspace-bg: #121212;
+  --bg-base-default: #1a1b1d;
+  --bg-base-secondary: #222427;
+  --bg-base-tertiary: #2a2d31;
+  --bg-overlay-l1: rgba(224, 226, 242, 0.04);
+  --bg-overlay-l2: rgba(224, 226, 242, 0.06);
+  --bg-overlay-l3: rgba(224, 226, 242, 0.08);
+  --bg-overlay-l4: rgba(224, 226, 242, 0.12);
+  --bg-menu: #202123;
+  --bg-tooltip: #1a1b1d;
+
+  --bg-brand: #32f08c;
+  --bg-brand-hover: #0fdc78;
+  --bg-brand-disabled: rgba(50, 240, 140, 0.2);
+  --bg-brand-popup: rgba(50, 240, 140, 0.12);
+  --text-brand: #32f08c;
+  --text-brand-hover: #0fdc78;
+  --border-brand: #32f08c;
+
+  --text-default: #d1d3db;
+  --text-default-hover: #f5f9fe;
+  --text-default-active: #f5f9fe;
+  --text-secondary: #9599a6;
+  --text-tertiary: #666b75;
+  --text-disabled: #666b75;
+  --text-onbrand: #0c0c0d;
+  --text-onaccent: #0c0c0d;
+
+  --icon-default: #d1d3db;
+  --icon-default-hover: #f5f9fe;
+  --icon-default-active: #f5f9fe;
+  --icon-secondary: #9599a6;
+  --icon-tertiary: #666b75;
+  --icon-disabled: #666b75;
+  --icon-onbrand: #0c0c0d;
+  --icon-onaccent: #0c0c0d;
+  --icon-brand: #32f08c;
+  --icon-brand-hover: #0fdc78;
+
+  --border-neutral-l1: rgba(224, 226, 242, 0.1);
+  --border-neutral-l2: rgba(224, 226, 242, 0.16);
+  --border-neutral-l3: rgba(224, 226, 242, 0.2);
+  --border-contrast: #ffffff;
+
+  --status-primary-default: #387bff;
+  --status-primary-hover: #4c88ff;
+  --status-primary-active: #1759dd;
+  --status-primary-surface-l1: rgba(53, 121, 255, 0.18);
+  --status-primary-surface-l2: rgba(53, 121, 255, 0.28);
+  --status-primary-surface-l3: rgba(53, 121, 255, 0.36);
+  --status-success-default: #33c192;
+  --status-success-hover: #5ed4ad;
+  --status-success-active: #27b082;
+  --status-success-surface-l1: rgba(0, 165, 110, 0.18);
+  --status-success-surface-l2: rgba(0, 165, 110, 0.28);
+  --status-success-surface-l3: rgba(0, 165, 110, 0.36);
+  --status-alert-default: #d29d00;
+  --status-alert-hover: #dfb949;
+  --status-alert-active: #ab8820;
+  --status-alert-surface-l1: rgba(210, 157, 0, 0.16);
+  --status-alert-surface-l2: rgba(210, 157, 0, 0.28);
+  --status-alert-surface-l3: rgba(210, 157, 0, 0.36);
+  --status-warning-default: #d27e24;
+  --status-warning-hover: #d78b28;
+  --status-warning-active: #b46510;
+  --status-warning-surface-l1: rgba(210, 126, 36, 0.16);
+  --status-warning-surface-l2: rgba(210, 126, 36, 0.28);
+  --status-warning-surface-l3: rgba(210, 126, 36, 0.36);
+  --status-error-default: #f65a5a;
+  --status-error-hover: #f86262;
+  --status-error-active: #b33636;
+  --status-error-surface-l1: rgba(246, 70, 70, 0.18);
+  --status-error-surface-l2: rgba(246, 70, 70, 0.28);
+  --status-error-surface-l3: rgba(246, 70, 70, 0.36);
+
+  --accent-teal: #2dd288;
+  --accent-coral: #ff9392;
+  --accent-amber: #dcb364;
+  --accent-lime: #8acb3a;
+  --accent-cyan: #04cbe5;
+  --accent-blue: #7bb8ff;
+  --accent-magenta: #ec93ff;
+  --accent-violet: #bfa5ff;
+  --accent-slate: #afb9cf;
+
+  --bg-invert: #dadde5;
+  --bg-invert-hover: #edeff2;
+  --bg-invert-active: #979aa4;
+  --bg-invert-disabled: rgba(224, 226, 242, 0.12);
+
+  /* 旧变量映射 → 新 token */
+  --bg-color: var(--bg-base-default);
+  --surface-bg: var(--bg-base-secondary);
+  --workspace-bg: var(--bg-base-default);
+  --primary-color: var(--bg-brand);
+  --primary-hover: var(--bg-brand-hover);
+  --primary-light: var(--bg-brand-popup);
+  --primary-glow: rgba(50, 240, 140, 0.2);
+  --text-color: var(--text-default);
+  --text-muted: var(--text-tertiary);
+  --border-color: var(--border-neutral-l2);
+  --border-light: var(--border-neutral-l1);
+  --hover-bg: var(--bg-overlay-l2);
+  --success-color: var(--status-success-default);
+  --warning-color: var(--status-warning-default);
+  --danger-color: var(--status-error-default);
+  --danger-hover: var(--status-error-hover);
+  --radius-sm: var(--radius-4);
+  --radius-md: var(--radius-6);
+  --radius-lg: var(--radius-8);
+  --radius-xl: var(--radius-10);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.45);
 }
 
 body, html {
-  margin: 0;
-  padding: 0;
-  height: 100%;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  transition: background-color 0.3s;
+  margin: 0; padding: 0; height: 100%;
+  font-family: var(--font-sans);
+  background: var(--bg-base-default);
+  color: var(--text-default);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-#app {
-  height: 100%;
-  background-color: var(--bg-color);
-}
+#app { height: 100%; background: var(--bg-base-default); }
+
+* { box-sizing: border-box; }
+
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--border-neutral-l2); border-radius: 3px; }
+*::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
 </style>
 
 <style scoped>
-.app-shell {
-  height: 100%;
-  width: 100%;
-  position: relative;
-  overflow: hidden;
-  color: var(--text-color);
-}
+.app-shell { height: 100%; width: 100%; position: relative; overflow: hidden; color: var(--text-color); }
+.app-main { height: 100%; }
 
-.app-main {
-  height: 100%;
-  transition: all 0.3s;
-}
-
-/* 全局面包层 */
 .sidebar-overlay {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0,0,0,0.5);
-  backdrop-filter: blur(2px);
-  z-index: 99;
-  animation: fadeIn 0.3s ease;
+  position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+  backdrop-filter: blur(3px); z-index: 99;
+  animation: fadeIn var(--transition-base);
 }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-/* 设置侧边栏 */
 .sidebar-global {
-  position: fixed;
-  top: 0; left: 0;
-  width: 300px;
-  height: 100%;
-  background: var(--surface-bg);
-  box-shadow: 4px 0 20px rgba(0,0,0,0.1);
-  z-index: 100;
-  transform: translateX(-100%);
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  display: flex;
-  flex-direction: column;
+  position: fixed; top: 0; left: 0; width: 320px; height: 100%;
+  background: var(--bg-base-secondary); border-right: 1px solid var(--border-neutral-l1);
+  box-shadow: var(--shadow-xl);
+  z-index: 100; transform: translateX(-100%);
+  transition: transform var(--transition-slow);
+  display: flex; flex-direction: column;
 }
-.sidebar-global.open {
-  transform: translateX(0);
-}
+.sidebar-global.open { transform: translateX(0); }
 
 .sidebar-header {
-  padding: 1.5rem;
-  border-bottom: 1px solid var(--border-color);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  height: 56px; padding: 0 16px; border-bottom: 1px solid var(--border-neutral-l1);
+  display: flex; justify-content: space-between; align-items: center;
+  flex-shrink: 0;
 }
-.sidebar-header h2 { margin: 0; font-size: 1.2rem; }
-.close-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-muted); }
-.close-btn:hover { color: var(--text-color); }
+.sidebar-header h2 { margin: 0; font-size: var(--heading-xs-font-size, 13px); font-weight: 600; color: var(--text-default); }
+.close-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-muted); padding: 4px 8px; border-radius: 6px; }
+.close-btn:hover { color: var(--text-default); background: var(--bg-overlay-l2); }
 .back-btn-sm {
-  background: none; border: none; color: var(--text-muted); cursor: pointer;
-  font-size: 0.9rem; padding: 0; margin-right: 10px; display: flex; align-items: center;
+  background: none; border: none; color: var(--text-secondary); cursor: pointer;
+  font-size: 0.85rem; padding: 4px 8px; border-radius: 6px; display: flex; align-items: center; gap: 4px;
 }
-.back-btn-sm:hover { color: #4A90E2; }
+.back-btn-sm:hover { color: var(--text-brand); background: var(--bg-brand-popup); }
 
-.menu-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
+.menu-list { display: flex; flex-direction: column; gap: 4px; }
 .menu-item {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  padding: 1rem;
-  background: transparent;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s;
-  color: var(--text-color);
-  text-align: left;
+  display: flex; align-items: center; width: 100%;
+  padding: 12px 14px; background: transparent;
+  border: none; border-radius: var(--radius-8);
+  cursor: pointer; transition: all var(--transition-fast);
+  color: var(--text-default); text-align: left; font-size: var(--body-base-font-size, 13px);
 }
 .menu-item:hover {
-  background: var(--hover-bg);
-  border-color: #4A90E2;
-  transform: translateX(4px);
+  background: var(--bg-brand-popup); color: var(--text-default);
+  transform: translateX(3px);
 }
-.menu-item .icon { font-size: 1.2rem; margin-right: 12px; }
-.menu-item .text { flex: 1; font-size: 1rem; }
-.menu-item .arrow { color: var(--text-muted); font-size: 1.2rem; }
+.menu-item .icon { margin-right: 14px; display: flex; align-items: center; color: var(--icon-secondary); }
+.menu-item .text { flex: 1; }
+.menu-item .arrow { color: var(--text-tertiary); }
 
-.animate-slide-in {
-  animation: slideInRight 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
+.animate-slide-in { animation: slideInRight var(--transition-base); }
+@keyframes slideInRight { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
 
-@keyframes slideInRight {
-  from { opacity: 0; transform: translateX(20px); }
-  to { opacity: 1; transform: translateX(0); }
-}
+.sidebar-content { padding: 16px; overflow-y: auto; flex: 1; }
 
-.sidebar-content {
-  padding: 1.5rem;
-  overflow-y: auto;
-  flex: 1;
-}
-
-.settings-section {
-  margin-bottom: 2rem;
-}
+.settings-section { margin-bottom: 24px; }
 .settings-section h3 {
-  font-size: 0.9rem;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  letter-spacing: 1px;
-  margin-bottom: 1rem;
+  font-size: var(--body-xs-font-size, 10px); text-transform: uppercase; color: var(--text-tertiary);
+  letter-spacing: 0.08em; margin-bottom: 14px; font-weight: 500;
 }
 
 .theme-switch-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  justify-content: center;
-  padding: 1rem;
-  background: var(--hover-bg);
-  border-radius: 8px;
+  display: flex; align-items: center; gap: 12px; justify-content: center;
+  padding: 14px; background: var(--hover-bg); border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
 }
+.theme-switch { position: relative; display: inline-block; width: 48px; height: 26px; }
+.theme-switch input { opacity: 0; width: 0; height: 0; }
 
-.theme-switch {
-  position: relative;
-  display: inline-block;
-  width: 50px;
-  height: 26px;
-}
-
-.theme-switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
+.switch-label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.switch { position: relative; display: inline-block; width: 36px; height: 20px; }
+.switch input { opacity: 0; width: 0; height: 0; }
 
 .slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: #ccc;
-  transition: .4s;
+  position: absolute; cursor: pointer; inset: 0;
+  background: var(--border-color); transition: var(--transition-fast);
+  border-radius: 20px;
 }
-
 .slider:before {
-  position: absolute;
-  content: "";
-  height: 20px;
-  width: 20px;
-  left: 3px;
-  bottom: 3px;
-  background-color: white;
-  transition: .4s;
+  position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px;
+  background: #fff; transition: var(--transition-fast); border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
 }
+input:checked + .slider { background: var(--primary-color); }
+input:checked + .slider:before { transform: translateX(16px); }
 
-input:checked + .slider {
-  background-color: #2196F3;
+.key-group { margin-bottom: 14px; }
+.key-group label { display: block; font-size: 0.82rem; margin-bottom: 0.4rem; color: var(--text-secondary); font-weight: 500; }
+.key-group input, .key-group select {
+  width: 100%; padding: 10px 12px;
+  border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+  background: var(--bg-color); color: var(--text-color);
+  font-size: 0.88rem; transition: border-color var(--transition-fast);
 }
-
-input:checked + .slider:before {
-  transform: translateX(24px);
+.key-group input:focus, .key-group select:focus {
+  outline: none; border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--primary-light);
 }
-
-.slider.round {
-  border-radius: 26px;
-}
-
-.slider.round:before {
-  border-radius: 50%;
-}
-
-.key-group {
-  margin-bottom: 1rem;
-}
-.key-group label {
-  display: block;
-  font-size: 0.85rem;
-  margin-bottom: 0.4rem;
-  color: var(--text-color);
-}
-.key-group input {
-  width: 100%;
-  padding: 0.6rem;
-  border: 1px solid var(--border-color);
-  background: var(--bg-color);
-  color: var(--text-color);
-  border-radius: 6px;
-  box-sizing: border-box;
-}
-.key-group input:focus { outline: none; border-color: #4A90E2; }
 
 .save-btn {
-  width: 100%;
-  background: linear-gradient(135deg, #4A90E2, #357ABD);
-  color: white;
-  border: none;
-  padding: 0.8rem;
-  border-radius: 6px;
-  font-weight: 500;
-  cursor: pointer;
-  margin-top: 0.5rem;
-  transition: transform 0.1s;
+  width: 100%; background: var(--bg-brand); color: var(--text-onbrand);
+  border: none; padding: 10px; border-radius: var(--radius-6);
+  font-weight: 600; font-size: var(--body-sm-font-size, 11px); cursor: pointer;
+  margin-top: 8px; transition: all var(--transition-fast);
 }
-.save-btn:hover { transform: scale(0.98); }
+.save-btn:hover { background: var(--bg-brand-hover); transform: translateY(-1px); box-shadow: var(--shadow-md); }
 
 .outline-btn {
-  width: 100%;
-  background: transparent;
-  border: 1px solid var(--border-color);
-  color: var(--text-color);
-  padding: 0.8rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.9rem;
+  width: 100%; background: var(--bg-overlay-l2); border: 1px solid var(--border-neutral-l1);
+  color: var(--text-default); padding: 10px; border-radius: var(--radius-6);
+  cursor: pointer; font-size: var(--body-sm-font-size, 11px); font-weight: 500;
+  transition: all var(--transition-fast);
 }
-.outline-btn:hover { background: var(--hover-bg); }
-.mt-2 { margin-top: 0.5rem; }
+.outline-btn:hover { background: var(--bg-overlay-l3); border-color: var(--border-neutral-l2); color: var(--text-default); }
+.mt-2 { margin-top: 8px; }
 
 .modal-overlay {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0,0,0,0.5);
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: fadeIn 0.2s ease;
+  position: fixed; inset: 0; background: var(--special-bgtabsoverlay);
+  backdrop-filter: blur(2px); z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+  animation: fadeIn var(--transition-fast);
 }
 .modal-content {
-  background: var(--surface-bg);
-  padding: 1.5rem;
-  border-radius: 12px;
-  width: 90%;
-  max-height: 80vh;
-  overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  background: var(--bg-base-secondary); padding: 0; border-radius: var(--radius-4);
+  width: 90%; max-height: 80vh; overflow-y: auto;
+  box-shadow: var(--shadow-xl); border: 1px solid var(--border-neutral-l1);
 }
-.modal-content h3 { margin-top: 0; }
+.modal-content h3 { margin: 0; font-size: var(--heading-xs-font-size, 13px); font-weight: 600; padding: 16px 24px; border-bottom: 1px solid var(--border-neutral-l1); }
+.modal-content .key-group { padding: 16px 24px; }
+.modal-content .key-group:last-of-type { padding-bottom: 8px; }
+.modal-content > div:last-child { padding: 12px 24px; border-top: 1px solid var(--border-neutral-l1); display: flex; gap: 8px; }
 
-.outline-btn-sm:hover { background: var(--hover-bg); }
+.sub-tab-bar { display: flex; gap: 4px; flex-wrap: wrap; }
+.sub-tab-btn {
+  padding: 7px 14px; font-size: var(--body-sm-font-size, 11px); font-weight: 500;
+  border: 1px solid transparent; border-radius: var(--radius-6);
+  background: transparent; cursor: pointer; color: var(--text-tertiary);
+  transition: all var(--transition-fast);
+}
+.sub-tab-btn.active { background: var(--bg-brand); color: var(--text-onbrand); border-color: var(--border-brand); }
+.sub-tab-btn:hover:not(.active) { background: var(--bg-overlay-l2); color: var(--text-default); }
+
+.edit-input {
+  width: 100%; padding: 9px 12px;
+  border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+  background: var(--bg-color); color: var(--text-color);
+  font-size: 0.84rem; font-family: inherit;
+  transition: border-color var(--transition-fast); resize: vertical;
+}
+.edit-input:focus {
+  outline: none; border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.mini-select {
+  padding: 7px 10px; border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm); background: var(--bg-color);
+  color: var(--text-color); font-size: 0.8rem; cursor: pointer;
+}
+
+.add-item-btn {
+  width: 100%; padding: 9px; border: 1.5px dashed var(--border-color);
+  background: transparent; color: var(--text-muted);
+  border-radius: var(--radius-sm); cursor: pointer;
+  font-size: 0.82rem; margin-top: 8px; font-weight: 500;
+  transition: all var(--transition-fast);
+}
+.add-item-btn:hover { color: var(--primary-color); border-color: var(--primary-color); background: var(--primary-light); }
+
+.icon-btn.sm {
+  display: inline-flex; align-items: center; padding: 3px 10px;
+  border: 1px solid var(--border-color); border-radius: 6px;
+  background: var(--bg-color); color: var(--text-secondary);
+  cursor: pointer; font-size: 12px; font-weight: 500;
+  transition: all var(--transition-fast);
+}
+.icon-btn.sm:hover { background: var(--hover-bg); color: var(--text-color); border-color: var(--primary-color); }
 </style>

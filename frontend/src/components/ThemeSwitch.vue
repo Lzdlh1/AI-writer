@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <label class="theme-switch">
     <input type="checkbox" v-model="isDarkMode">
     <span class="slider round">

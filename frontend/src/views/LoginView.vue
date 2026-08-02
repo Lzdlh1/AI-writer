@@ -1,28 +1,41 @@
-﻿<template>
-  <div class="login-container">
-    <div class="login-card">
-      <div class="logo">🔐 AI Writer</div>
-      <p class="subtitle" v-if="!hasAdmin">系统初始化：请设置管理员账号</p>
-      <p class="subtitle" v-else>欢迎回来，请登录</p>
-      
-      <form @submit.prevent="handleLogin" class="login-form">
-        <div class="input-group">
-          <label>账号</label>
-          <input type="text" v-model="username" required placeholder="输入账号名" />
+<template>
+  <main class="min-h-screen flex items-center justify-center px-4 py-10" style="min-height: 100vh; background: var(--bg-base-default);">
+    <div class="flex w-full flex-col" style="max-width: 360px; border-radius: var(--radius-10); border: 1px solid var(--border-neutral-l1); background: var(--bg-base-secondary); box-shadow: 0 16px 40px 0 var(--special-bgtabsoverlay); padding: 40px 32px;">
+
+      <div class="flex flex-col items-center text-center" style="gap: 12px;">
+        <img src="/assets/icons/logo.svg" width="32" height="32" alt="">
+        <h1 style="margin: 0; font-family: var(--font-family-heading); font-size: var(--heading-md-font-size, 20px); font-weight: 600; line-height: 28px; background: linear-gradient(135deg, var(--bg-brand) 0%, var(--status-success-hover, #5ed4ad) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;">AI Writer</h1>
+        <p v-if="!hasAdmin" style="margin: 0; font-size: 12px; line-height: 16px; color: var(--text-secondary);">系统初始化：请设置管理员账号</p>
+        <p v-else style="margin: 0; font-size: 12px; line-height: 16px; color: var(--text-secondary);">欢迎回来，请登录</p>
+      </div>
+
+      <form @submit.prevent="handleLogin" class="flex flex-col" style="gap: 20px;" novalidate>
+        <div class="flex flex-col" style="gap: 6px;">
+          <label for="login-account" style="font-size: 13px; font-weight: 500; line-height: 20px; color: var(--text-default);">账号</label>
+          <div class="ds-input focus-within:shadow-[0_0_0_3px_var(--bg-brand-popup)]" style="height: 36px; border-radius: var(--radius-6);">
+            <input id="login-account" type="text" v-model="username" autocomplete="username" placeholder="请输入账号">
+          </div>
         </div>
-        <div class="input-group">
-          <label>密码</label>
-          <input type="password" v-model="password" required placeholder="输入密码" />
+
+        <div class="flex flex-col" style="gap: 6px;">
+          <label for="login-password" style="font-size: 13px; font-weight: 500; line-height: 20px; color: var(--text-default);">密码</label>
+          <div class="ds-input focus-within:shadow-[0_0_0_3px_var(--bg-brand-popup)]" style="height: 36px; border-radius: var(--radius-6);">
+            <span class="ds-input__icon"><img src="/assets/icons/lock.svg" width="14" height="14" alt="" class="icon"></span>
+            <input id="login-password" :type="showPwd ? 'text' : 'password'" v-model="password" autocomplete="current-password" placeholder="请输入密码">
+            <button type="button" @click="showPwd = !showPwd" :aria-label="showPwd ? '隐藏密码' : '显示密码'" class="flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0" style="color: var(--icon-secondary);">
+              <img :src="showPwd ? '/assets/icons/x.svg' : '/assets/icons/eye.svg'" width="14" height="14" alt="">
+            </button>
+          </div>
         </div>
-        
-        <div class="error-msg" v-if="errorMsg">{{ errorMsg }}</div>
-        
-        <button type="submit" class="submit-btn" :disabled="loading">
-          {{ loading ? '处理中...' : (hasAdmin ? '登录' : '创建并登录') }}
+
+        <p v-if="errorMsg" style="margin: 0; font-size: 10px; line-height: 14px; color: var(--status-error-default);">{{ errorMsg }}</p>
+
+        <button type="submit" class="ds-btn ds-btn--brand w-full transition-transform duration-150 hover:-translate-y-px hover:shadow-[0_8px_24px_0_var(--special-bgtabsoverlay)]" style="height: 36px; border-radius: var(--radius-6); border: none; background: linear-gradient(135deg, var(--bg-brand) 0%, var(--status-success-hover, #5ed4ad) 100%); color: var(--text-onbrand);" :disabled="loading">
+          <span>{{ loading ? '处理中...' : (hasAdmin ? '登录' : '创建并登录') }}</span>
         </button>
       </form>
     </div>
-  </div>
+  </main>
 </template>
 
 <script setup lang="ts">
@@ -35,10 +48,12 @@ const username = ref('')
 const password = ref('')
 const errorMsg = ref('')
 const loading = ref(false)
+const showPwd = ref(false)
 
 onMounted(async () => {
   try {
     const res = await fetch('/api/auth/check')
+    if (!res.ok) throw new Error('bad status')
     const data = await res.json()
     hasAdmin.value = data.hasAdmin
   } catch (e) {
@@ -71,86 +86,4 @@ const handleLogin = async () => {
 </script>
 
 <style scoped>
-.login-container {
-  height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: var(--bg-color, #121212);
-  color: var(--text-color, #e0e0e0);
-}
-.login-card {
-  background: var(--surface-bg, #1e1e1e);
-  padding: 2.5rem;
-  border-radius: 16px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-  width: 100%;
-  max-width: 360px;
-  border: 1px solid var(--border-color, #333);
-}
-.logo {
-  font-size: 1.8rem;
-  font-weight: bold;
-  text-align: center;
-  margin-bottom: 0.5rem;
-  background: linear-gradient(135deg, #4A90E2, #8E54E9);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.subtitle {
-  text-align: center;
-  color: var(--text-muted, #999);
-  margin-bottom: 2rem;
-  font-size: 0.9rem;
-}
-.input-group {
-  margin-bottom: 1.2rem;
-}
-.input-group label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--text-color);
-}
-.input-group input {
-  width: 100%;
-  padding: 0.8rem;
-  border: 1px solid var(--border-color, #444);
-  border-radius: 8px;
-  background: var(--bg-color, #121212);
-  color: var(--text-color);
-  box-sizing: border-box;
-}
-.input-group input:focus {
-  outline: none;
-  border-color: #4A90E2;
-}
-.error-msg {
-  color: #ff6b6b;
-  font-size: 0.85rem;
-  margin-bottom: 1rem;
-  text-align: center;
-}
-.submit-btn {
-  width: 100%;
-  padding: 0.9rem;
-  background: linear-gradient(135deg, #4A90E2, #357ABD);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 1rem;
-  cursor: pointer;
-  font-weight: bold;
-  transition: transform 0.1s;
-}
-.submit-btn:hover:not(:disabled) {
-  transform: scale(0.98);
-}
-.submit-btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
 </style>
-
-
-
