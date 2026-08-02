@@ -9,17 +9,17 @@
     <!-- ═══ 顶部栏 ═══ -->
     <header class="ws-topbar">
       <div class="flex items-center gap-3 min-w-0">
-        <button type="button" class="ds-composer__icon-btn" aria-label="返回书架" title="返回书架" @click="goHome">
+        <button type="button" class="ds-composer__icon-btn" style="flex-shrink:0" aria-label="返回书架" title="返回书架" @click="goHome">
           <img src="/assets/icons/arrow-left.svg" width="18" height="18" alt="" class="icon">
         </button>
-        <span v-if="!editingTitle" class="ws-book-title" title="双击编辑书名" @dblclick="startEditTitle" style="font-size:var(--heading-sm-font-size);font-weight:600;color:var(--text-default);white-space:nowrap;cursor:default">{{ bookTitle }}</span>
-        <div v-else class="flex items-center gap-2">
+        <span v-if="!editingTitle" class="ws-book-title" title="双击编辑书名" @dblclick="startEditTitle" style="font-size:var(--heading-sm-font-size);font-weight:600;color:var(--text-default);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;max-width:min(45vw,320px);cursor:default">{{ bookTitle }}</span>
+        <div v-else class="flex items-center gap-2" style="flex-shrink:0">
           <input ref="titleInputRef" v-model="titleDraft" class="edit-input" style="width:200px;padding:6px 10px;font-size:13px;" @keydown.enter.prevent="saveTitle" @keydown.escape.prevent="cancelEditTitle" @blur="saveTitle" />
         </div>
-        <span class="ws-topbar__meta text-[11px]" style="color:var(--text-tertiary)">{{ chapters.length }} 章</span>
+        <span class="ws-topbar__meta text-[11px]" style="flex-shrink:0;color:var(--text-tertiary)">{{ chapters.length }} 章</span>
       </div>
-      <div class="flex items-center gap-2">
-        <button type="button" class="ds-composer__icon-btn ws-only-narrow" aria-label="收起面板" title="收起面板" @click="rightSidebarOpen = false">
+      <div class="flex items-center gap-2" style="flex-shrink:0">
+        <button type="button" class="ds-composer__icon-btn ws-only-narrow" aria-label="收起面板" title="收起面板" @click="collapsePanelToRail">
           <img src="/assets/icons/chevron-right.svg" width="16" height="16" alt="" class="icon">
         </button>
         <button type="button" class="ds-composer__icon-btn ws-only-narrow" aria-label="功能导航" title="功能导航" @click="toggleMobileRail">
@@ -59,7 +59,7 @@
                   </summary>
                   <div class="ws-think__body" v-html="formatMessage(msg.reasoning_content)"></div>
                 </details>
-                <div class="ws-ai-body text-[13px]" style="color:var(--text-default)" v-html="formatMessage(msg.content)"></div>
+                <div class="ws-ai-body" style="color:var(--text-default)" v-html="formatMessage(msg.content)"></div>
                 <div class="ws-msg-actions">
                   <button class="ds-btn ds-btn--sm ds-btn--secondary" @click="extractToChapter(msg.content)">
                     <img src="/assets/icons/file-text.svg" width="12" height="12" alt="" class="icon"><span>入库为正文</span>
@@ -72,7 +72,7 @@
             </template>
 
             <template v-else>
-              <div class="ws-bubble text-[13px]" style="color:var(--text-default);line-height:var(--body-base-line-height)" v-html="formatMessage(msg.content)"></div>
+              <div class="ws-bubble" style="color:var(--text-default);line-height:var(--body-base-line-height)" v-html="formatMessage(msg.content)"></div>
             </template>
           </div>
 
@@ -115,7 +115,7 @@
       <aside class="ws-panel" :class="{ 'is-open': rightSidebarOpen }" aria-label="右侧面板">
         <header class="ws-panel-head">
           <h2 style="font-size:var(--heading-2xs-font-size);font-weight:600;color:var(--text-default)">{{ panelTitles[rightSidebarTab] }}</h2>
-          <button type="button" class="ds-composer__icon-btn ws-only-narrow" aria-label="收起面板" title="收起面板" @click="rightSidebarOpen = false">
+          <button type="button" class="ds-composer__icon-btn ws-only-narrow" aria-label="收起面板" title="收起面板" @click="collapsePanelToRail">
             <img src="/assets/icons/chevron-right.svg" width="16" height="16" alt="" class="icon">
           </button>
         </header>
@@ -1476,6 +1476,14 @@ const toggleFullscreen = () => {
 
 const toggleMobileRail = () => {
   isMobileSidebarOpen.value = !isMobileSidebarOpen.value
+}
+
+// 窄屏下收起面板时保留侧边栏：弹出功能导航，便于直接切换其他栏目
+const collapsePanelToRail = () => {
+  rightSidebarOpen.value = false
+  if (isNarrow.value) {
+    isMobileSidebarOpen.value = true
+  }
 }
 
 // 移动端（<=960px）窄屏响应式判断
@@ -4572,7 +4580,8 @@ onMounted(async () => {
 .ws-message--ai { align-self: flex-start; align-items: flex-start; max-width: 100%; width: 100%; }
 .ws-message--system { align-self: center; align-items: center; max-width: 100%; }
 .ws-system-note { padding: var(--spacer-6) var(--spacer-12); border-radius: var(--radius-full); background: var(--bg-overlay-l1); text-align: center; }
-.ws-bubble { padding: var(--spacer-12) var(--spacer-16); border-radius: var(--radius-10); background: var(--bg-base-secondary); }
+.ws-bubble { padding: var(--spacer-12) var(--spacer-16); border-radius: var(--radius-10); background: var(--bg-base-secondary); font-size: var(--chat-font-size, 15px); font-family: var(--chat-font-family, var(--font-family-default)); }
+.ws-ai-body { width: 100%; font-size: var(--chat-font-size, 15px); font-family: var(--chat-font-family, var(--font-family-default)); line-height: var(--body-base-line-height); }
 .ws-ai-body p { margin: 0 0 var(--spacer-8); }
 .ws-ai-body p:last-child { margin-bottom: 0; }
 .ws-msg-actions { display: flex; gap: var(--spacer-8); opacity: 0; transition: opacity .15s ease; }
@@ -4682,6 +4691,7 @@ details[open].ws-think > .ws-think__summary .ws-think__chev { transform: rotate(
   .ws-composer-wrap { padding: var(--spacer-8) var(--spacer-8); }
   .ws-chat__scroll { padding: var(--spacer-12); }
   .ws-message { max-width: 90%; }
+  .ws-message--ai { max-width: 100%; width: 100%; }
   /* 输入框在多行时限制高度，避免遮挡 */
   .ds-composer__input { max-height: 120px; }
 }
