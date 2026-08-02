@@ -13,12 +13,19 @@
       <div style="display:flex;flex-direction:column;gap:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <label for="server-url" style="font-size:11px;font-weight:500;color:var(--text-secondary);">服务器地址</label>
-          <span v-if="serverUrl" style="font-size:10px;color:var(--status-success-default);">已保存 ✓</span>
+          <span v-if="!serverUrl.trim()" style="font-size:10px;color:var(--status-warning-default);">{{ isNativeApp ? 'App 版必填' : '同源模式' }}</span>
+          <span v-else-if="connecting" style="font-size:10px;color:var(--text-tertiary);">检测中...</span>
+          <span v-else-if="connected" style="font-size:10px;color:var(--status-success-default);">已连接 ✓</span>
+          <span v-else style="font-size:10px;color:var(--status-error-default);">连接失败</span>
         </div>
         <div class="ds-input" style="height:36px;border-radius:var(--radius-6);">
-          <input id="server-url" type="text" v-model="serverUrl" placeholder="http://你的服务器IP:5173" @change="saveServerUrl">
+          <input id="server-url" type="text" v-model="serverUrl" placeholder="http://你的服务器IP:5173" @change="saveServerUrl" @keyup.enter="saveServerUrl">
         </div>
-        <p style="margin:0;font-size:10px;line-height:14px;color:var(--text-tertiary);">手机 App 需填写你自己的服务器地址；网页版请留空（自动使用当前网站）。</p>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="ds-btn ds-btn--sm ds-btn--secondary" style="height:26px;flex-shrink:0;" @click="saveServerUrl">保存并检测</button>
+          <p v-if="serverError" style="margin:0;font-size:10px;line-height:14px;color:var(--status-error-default);">{{ serverError }}</p>
+          <p v-else style="margin:0;font-size:10px;line-height:14px;color:var(--text-tertiary);">App 需填写你自己的服务器地址；网页版留空。</p>
+        </div>
       </div>
 
       <form @submit.prevent="handleLogin" class="flex flex-col" style="gap: 20px;" novalidate>
@@ -63,20 +70,46 @@ const loading = ref(false)
 const showPwd = ref(false)
 
 // 服务器地址：App 版由用户自行填写（存 localStorage），网页版留空走同源
+const isNativeApp = !!(window as any).Capacitor?.isNativePlatform?.()
 const serverUrl = ref(localStorage.getItem('server_url') || '')
-const saveServerUrl = () => {
-  localStorage.setItem('server_url', serverUrl.value.trim())
-}
+const connecting = ref(false)
+const connected = ref(false)
+const serverError = ref('')
 
-onMounted(async () => {
+const checkServer = async () => {
+  connecting.value = true
+  serverError.value = ''
   try {
     const res = await fetch('/api/auth/check')
     if (!res.ok) throw new Error('bad status')
     const data = await res.json()
     hasAdmin.value = data.hasAdmin
+    connected.value = true
   } catch (e) {
-    errorMsg.value = '无法连接到后端服务器'
+    connected.value = false
+    serverError.value = '无法连接到该服务器，请检查地址（需包含 http:// 和端口，且手机能访问该地址）'
+  } finally {
+    connecting.value = false
   }
+}
+
+const saveServerUrl = async () => {
+  const val = serverUrl.value.trim()
+  localStorage.setItem('server_url', val)
+  if (isNativeApp && !val) {
+    connected.value = false
+    serverError.value = '请先填写你的服务器地址（App 版必填）'
+    return
+  }
+  await checkServer()
+}
+
+onMounted(() => {
+  if (isNativeApp && !serverUrl.value.trim()) {
+    serverError.value = '请先填写你的服务器地址（App 版必填）'
+    return
+  }
+  checkServer()
 })
 
 const handleLogin = async () => {
