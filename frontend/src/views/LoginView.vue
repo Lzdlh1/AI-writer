@@ -80,8 +80,10 @@ const serverError = ref('')
 const checkServer = async () => {
   connecting.value = true
   serverError.value = ''
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 10000)
   try {
-    const res = await fetch('/api/auth/check')
+    const res = await fetch('/api/auth/check', { signal: controller.signal })
     if (!res.ok) throw new Error('HTTP ' + res.status)
     const data = await res.json()
     hasAdmin.value = data.hasAdmin
@@ -89,8 +91,13 @@ const checkServer = async () => {
   } catch (e: any) {
     connected.value = false
     const url = getApiBase() + '/api/auth/check'
-    serverError.value = `请求 ${url} 失败：${e?.message || e}`
+    if (e?.name === 'AbortError') {
+      serverError.value = `请求 ${url} 超时（10秒无响应），请检查地址是否正确、手机能否访问`
+    } else {
+      serverError.value = `请求 ${url} 失败：${e?.message || e}`
+    }
   } finally {
+    clearTimeout(timer)
     connecting.value = false
   }
 }
