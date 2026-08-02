@@ -1483,8 +1483,9 @@ const isNarrow = ref(window.innerWidth <= 960)
 const onResizeNarrow = () => {
   isNarrow.value = window.innerWidth <= 960
   if (!isNarrow.value) {
-    // 回到桌面宽度时复位移动端抽屉状态
+    // 回到桌面宽度时复位移动端抽屉状态，面板恢复常驻
     isMobileSidebarOpen.value = false
+    rightSidebarOpen.value = true
   }
 }
 onMounted(() => {
@@ -1725,7 +1726,7 @@ const scrollToLatestAiMessageStart = async () => {
   await nextTick()
   const container = chatScrollRef.value
   if (!container) return
-  const aiMessages = container.querySelectorAll('.message[data-role="ai"]')
+  const aiMessages = container.querySelectorAll('.ws-message[data-role="ai"], .message[data-role="ai"]')
   const lastAiMessage = aiMessages[aiMessages.length - 1] as HTMLElement | undefined
   if (!lastAiMessage) return
   lastAiMessage.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -1964,18 +1965,12 @@ const goHome = () => {
 }
 
 const toggleRightTab = (tab: SidebarTab) => {
-  if (rightSidebarOpen.value && rightSidebarTab.value === tab) {
-    rightSidebarOpen.value = false
-    if (isNarrow.value) {
-      isMobileSidebarOpen.value = false
-    }
-  } else {
-    rightSidebarTab.value = tab
-    rightSidebarOpen.value = true
-    if (isNarrow.value) {
-      // 窄屏下：点击 rail 图标 → 关闭 rail 抽屉、打开面板抽屉
-      isMobileSidebarOpen.value = false
-    }
+  // 桌面端：面板常驻，点击即切换栏目（不收起），保证三栏布局稳定、聊天区无右侧空白
+  rightSidebarTab.value = tab
+  rightSidebarOpen.value = true
+  if (isNarrow.value) {
+    // 窄屏下：点击 rail 图标 → 关闭 rail 抽屉、打开面板抽屉
+    isMobileSidebarOpen.value = false
   }
 }
 
@@ -4574,7 +4569,7 @@ onMounted(async () => {
 .ws-chat__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--spacer-24); display: flex; flex-direction: column; gap: var(--spacer-16); }
 .ws-message { display: flex; flex-direction: column; gap: var(--spacer-8); max-width: 70%; }
 .ws-message--user { align-self: flex-end; align-items: flex-end; }
-.ws-message--ai { align-self: flex-start; align-items: flex-start; max-width: 86%; }
+.ws-message--ai { align-self: flex-start; align-items: flex-start; max-width: 100%; width: 100%; }
 .ws-message--system { align-self: center; align-items: center; max-width: 100%; }
 .ws-system-note { padding: var(--spacer-6) var(--spacer-12); border-radius: var(--radius-full); background: var(--bg-overlay-l1); text-align: center; }
 .ws-bubble { padding: var(--spacer-12) var(--spacer-16); border-radius: var(--radius-10); background: var(--bg-base-secondary); }

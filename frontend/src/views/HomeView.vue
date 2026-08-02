@@ -26,7 +26,7 @@
       </header>
 
       <!-- 书架主体 -->
-      <section class="flex-1 px-4 sm:px-6 py-6">
+      <section class="flex-1 px-4 sm:px-6 py-6" style="overflow-y: auto; min-height: 0;">
         <!-- 空状态 -->
         <div v-if="books.length === 0" class="empty-state" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60vh; gap: var(--spacer-12);">
           <span data-icon style="width: 56px; height: 56px; -webkit-mask: url('/assets/icons/scroll-text.svg') center/contain no-repeat; mask: url('/assets/icons/scroll-text.svg') center/contain no-repeat; color: var(--text-tertiary);"></span>
