@@ -9,6 +9,18 @@
         <p v-else style="margin: 0; font-size: 12px; line-height: 16px; color: var(--text-secondary);">欢迎回来，请登录</p>
       </div>
 
+      <!-- 服务器地址配置（App 版必填，网页版留空走同源） -->
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <label for="server-url" style="font-size:11px;font-weight:500;color:var(--text-secondary);">服务器地址</label>
+          <span v-if="serverUrl" style="font-size:10px;color:var(--status-success-default);">已保存 ✓</span>
+        </div>
+        <div class="ds-input" style="height:36px;border-radius:var(--radius-6);">
+          <input id="server-url" type="text" v-model="serverUrl" placeholder="http://你的服务器IP:5173" @change="saveServerUrl">
+        </div>
+        <p style="margin:0;font-size:10px;line-height:14px;color:var(--text-tertiary);">手机 App 需填写你自己的服务器地址；网页版请留空（自动使用当前网站）。</p>
+      </div>
+
       <form @submit.prevent="handleLogin" class="flex flex-col" style="gap: 20px;" novalidate>
         <div class="flex flex-col" style="gap: 6px;">
           <label for="login-account" style="font-size: 13px; font-weight: 500; line-height: 20px; color: var(--text-default);">账号</label>
@@ -49,6 +61,12 @@ const password = ref('')
 const errorMsg = ref('')
 const loading = ref(false)
 const showPwd = ref(false)
+
+// 服务器地址：App 版由用户自行填写（存 localStorage），网页版留空走同源
+const serverUrl = ref(localStorage.getItem('server_url') || '')
+const saveServerUrl = () => {
+  localStorage.setItem('server_url', serverUrl.value.trim())
+}
 
 onMounted(async () => {
   try {

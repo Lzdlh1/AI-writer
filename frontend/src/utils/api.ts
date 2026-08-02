@@ -1,14 +1,21 @@
-// API 服务器地址：Web 版为空（同源，走 vite 代理/后端静态托管），
-// Capacitor App 构建时通过 VITE_API_BASE 注入后端地址（如 http://:5173）
-export const API_BASE: string = (import.meta.env.VITE_API_BASE as string) || ''
+// 服务器地址配置：
+// - 网页版（部署在服务器上）：使用同源相对路径，无需配置，此函数返回空字符串
+// - App 版（Capacitor 打包）：用户在应用内「服务器设置」中填写自己的服务器地址，
+//   保存到 localStorage（key: server_url），所有 API 请求与图片均基于该地址
+// 这样源码不包含任何具体服务器信息，任何人拿到源码/安装包都只能连自己的服务器。
+export const getApiBase = (): string => {
+  const saved = localStorage.getItem('server_url')
+  if (saved && saved.trim()) return saved.trim().replace(/\/+$/, '')
+  return (import.meta.env.VITE_API_BASE as string) || ''
+}
 
 // 拼接 API 完整地址
-export const apiUrl = (path: string): string => API_BASE + path
+export const apiUrl = (path: string): string => getApiBase() + path
 
-// 图片地址兼容：完整 URL 原样返回；服务器相对路径（/uploads/... 等）拼接前缀
+// 图片地址兼容：完整 URL 原样返回；服务器相对路径（/uploads/... 等）拼接用户配置的前缀
 export const resolveImg = (url?: string): string => {
   if (!url) return ''
   if (/^https?:\/\//i.test(url)) return url
-  if (url.startsWith('/')) return API_BASE + url
+  if (url.startsWith('/')) return getApiBase() + url
   return url
 }

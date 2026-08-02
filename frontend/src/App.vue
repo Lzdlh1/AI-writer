@@ -14,6 +14,7 @@
         <h2 v-if="currentMenu === 'main'">系统设置</h2>
         <h2 v-else-if="currentMenu === 'api'">模型 API</h2>
         
+        <h2 v-else-if="currentMenu === 'server'">服务器设置</h2>
         <h2 v-else-if="currentMenu === 'data'">数据管理</h2>
         <h2 v-else-if="currentMenu === 'repo'">全局仓库</h2>
         <h2 v-else-if="currentMenu === 'exportConfig'">导出设置</h2>
@@ -31,6 +32,11 @@
           <button class="menu-item" @click="currentMenu = 'appearance'">
             <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span>
             <span class="text">界面与外观</span>
+            <span class="arrow">></span>
+          </button>
+          <button class="menu-item" @click="currentMenu = 'server'">
+            <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg></span>
+            <span class="text">服务器设置</span>
             <span class="arrow">></span>
           </button>
           <button class="menu-item" @click="currentMenu = 'data'">
@@ -224,6 +230,17 @@
             <label style="display:flex; justify-content:space-between;"><span>聊天框最大宽度</span> <span style="color:var(--primary-color);">{{ uiParams.maxWidth }}px</span></label>
             <input type="range" v-model.number="uiParams.maxWidth" min="600" max="1200" step="50" @change="saveUIParams" />
           </div>
+        </section>
+
+        <!-- 服务器设置 -->
+        <section v-else-if="currentMenu === 'server'" class="settings-section animate-slide-in">
+          <h3>服务器地址</h3>
+          <div class="key-group">
+            <label>你的服务器地址（手机 App 必填；网页版请留空）</label>
+            <input v-model="serverUrl" type="text" placeholder="http://你的服务器IP:5173" @change="saveServerUrl" style="width:100%; padding:0.6rem; border:1px solid var(--border-color); background:var(--bg-color); color:var(--text-color); border-radius:6px; box-sizing:border-box;" />
+            <p style="font-size:11px; color:var(--text-muted); margin:6px 0 0; line-height:1.5;">App 版连接到你自己部署的服务器，改完保存后立即生效。<br>网页版部署在服务器上，请保持留空（自动使用当前网站）。</p>
+          </div>
+          <button class="save-btn" @click="saveServerUrl">保存服务器地址</button>
         </section>
 
         <!-- 其他操作 -->
@@ -497,6 +514,12 @@ const uiParams = ref({
   fontSize: 15,
   maxWidth: 820
 })
+
+// 服务器地址（App 版）：用户自行填写自己的服务器，网页版留空走同源
+const serverUrl = ref(localStorage.getItem('server_url') || '')
+const saveServerUrl = () => {
+  localStorage.setItem('server_url', serverUrl.value.trim())
+}
 
 const saveUIParams = () => {
   localStorage.setItem('ui_params', JSON.stringify(uiParams.value))
