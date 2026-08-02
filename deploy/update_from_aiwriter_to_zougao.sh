@@ -21,8 +21,11 @@ fi
 
 NEW_DIR=/opt/zougao
 OLD_DIR=""
-if [ -d /opt/aiwriter ]; then OLD_DIR=/opt/aiwriter; fi
-if [ -d /root/aiwriter ]; then OLD_DIR=/root/aiwriter; fi
+if [ -d /opt/aiwriter ]; then
+  OLD_DIR=/opt/aiwriter
+elif [ -d /root/aiwriter ]; then
+  OLD_DIR=/root/aiwriter
+fi
 
 echo "======================================"
 echo "  走稿 (zougao) 部署迁移"
@@ -95,8 +98,9 @@ systemctl enable zougao
 
 # ---------- 5. 更新 nginx 配置 ----------
 echo "[5/6] 更新 nginx 配置 ..."
-rm -f /etc/nginx/conf.d/aiwriter.conf
-cat << 'EOF' > /etc/nginx/conf.d/zougao.conf
+if command -v nginx > /dev/null 2>&1 && [ -d /etc/nginx/conf.d ]; then
+  rm -f /etc/nginx/conf.d/aiwriter.conf
+  cat << 'EOF' > /etc/nginx/conf.d/zougao.conf
 server {
     listen 80;
     server_name _;
@@ -115,10 +119,9 @@ server {
     }
 }
 EOF
-if command -v nginx > /dev/null 2>&1; then
   nginx -t && nginx -s reload
 else
-  echo "  -> 未检测到 nginx，跳过（如已安装请手动执行 nginx -t && nginx -s reload）"
+  echo "  -> 未检测到 nginx，跳过 nginx 配置（服务仍直接监听 5173）"
 fi
 
 # ---------- 6. 启动新服务 ----------
