@@ -19,7 +19,7 @@
           <span v-else style="font-size:10px;color:var(--status-error-default);">连接失败</span>
         </div>
         <div class="ds-input" style="height:36px;border-radius:var(--radius-6);">
-          <input id="server-url" type="text" v-model="serverUrl" placeholder="http://你的服务器IP:5173" @change="saveServerUrl" @keyup.enter="saveServerUrl">
+          <input id="server-url" type="text" v-model="serverUrl" placeholder="http://你的服务器IP:5173" @input="saveServerUrlSilent" @keyup.enter="saveServerUrl">
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           <button type="button" class="ds-btn ds-btn--sm ds-btn--secondary" style="height:26px;flex-shrink:0;" @click="saveServerUrl">保存并检测</button>
@@ -100,6 +100,11 @@ const checkServer = async () => {
     clearTimeout(timer)
     connecting.value = false
   }
+}
+
+// 边输入边保存（不检测），确保即使直接点登录地址也已持久化
+const saveServerUrlSilent = () => {
+  localStorage.setItem('server_url', serverUrl.value.trim())
 }
 
 const saveServerUrl = async () => {
