@@ -43,8 +43,6 @@ formatPatch.cjs
 formatWorkspace.cjs
 formatWorkspace2.cjs
 hard_clean_bom.js
-main.go
-main_old.go
 patch.js
 patchAll.js
 patch_app_recycle.js
