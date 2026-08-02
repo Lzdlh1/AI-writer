@@ -4,7 +4,7 @@
 
       <div class="flex flex-col items-center text-center" style="gap: 12px;">
         <img src="/assets/icons/logo.svg" width="32" height="32" alt="">
-        <h1 style="margin: 0; font-family: var(--font-family-heading); font-size: var(--heading-md-font-size, 20px); font-weight: 600; line-height: 28px; background: linear-gradient(135deg, var(--bg-brand) 0%, var(--status-success-hover, #5ed4ad) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;">AI Writer</h1>
+        <h1 style="margin: 0; font-family: var(--font-family-heading); font-size: var(--heading-md-font-size, 20px); font-weight: 600; line-height: 28px; background: linear-gradient(135deg, var(--bg-brand) 0%, var(--status-success-hover, #5ed4ad) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;">走稿</h1>
         <p v-if="!hasAdmin" style="margin: 0; font-size: 12px; line-height: 16px; color: var(--text-secondary);">系统初始化：请设置管理员账号</p>
         <p v-else style="margin: 0; font-size: 12px; line-height: 16px; color: var(--text-secondary);">欢迎回来，请登录</p>
       </div>
