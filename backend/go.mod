@@ -1,4 +1,4 @@
-module ai-writer-backend
+module zougao
 
 go 1.25.0
 

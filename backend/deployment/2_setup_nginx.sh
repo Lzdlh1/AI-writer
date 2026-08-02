@@ -13,13 +13,13 @@ else
 fi
 
 echo "2. 配置 Nginx 使 Nginx 接管你的前端网页并且将 /api 路由代理给你的后端程序..."
-cat << 'EOF' > /etc/nginx/conf.d/aiwriter.conf
+cat << 'EOF' > /etc/nginx/conf.d/zougao.conf
 server {
     listen 80;
     server_name _; 
 
     # 【重要位置】如果前端文件不在这个路径，请修改这一行！
-    root /root/aiwriter/dist;
+    root /root/zougao/dist;
     index index.html;
 
     # 防止前端刷新时白屏、报错
@@ -29,7 +29,7 @@ server {
 
     # API 接口统一转发给保持长驻运行的后端
     location /api/ {
-        proxy_pass http://127.0.0.1:8080;
+        proxy_pass http://127.0.0.1:5173;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
     }

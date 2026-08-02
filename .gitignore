@@ -4,8 +4,8 @@ dist/
 *.db
 *.log
 uploads/
-deploy/aiwriter
-deploy/aiwriter.exe
+deploy/zougao
+deploy/zougao.exe
 deploy/dist/
 
 # 临时脚本 / 修复脚本
@@ -41,8 +41,6 @@ formatWorkspace2.cjs
 hard_clean_bom.js
 main.go
 main_old.go
-package.json
-package-lock.json
 patch.js
 patchAll.js
 patch_app_recycle.js
@@ -73,5 +71,5 @@ backend/dist/
 backend/*.exe
 backend/database.db
 backend/temp.log
-backend/aiwriter
-backend/aiwriter.exe
+backend/zougao
+backend/zougao.exe

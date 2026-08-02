@@ -106,11 +106,11 @@ cd frontend && npm run build
 
 # 后端
 cd backend
-go build -o aiwriter.exe .                        # Windows
-GOOS=linux GOARCH=amd64 go build -o aiwriter .    # Linux
+go build -o zougao.exe .                        # Windows
+GOOS=linux GOARCH=amd64 go build -o zougao .    # Linux
 ```
 
-将 `aiwriter` + `frontend/dist/` 上传服务器即可。
+将 `zougao` + `frontend/dist/` 上传服务器即可。
 
 ---
 
@@ -127,8 +127,8 @@ AI WRITER/
 │       ├── HomeView.vue       # 书架首页
 │       └── LoginView.vue      # 登录页
 ├── deploy/                # 编译产物
-│   ├── aiwriter           # Linux 可执行
-│   ├── aiwriter.exe       # Windows 可执行
+│   ├── zougao             # Linux 可执行
+│   ├── zougao.exe         # Windows 可执行
 │   └── dist/              # 前端构建
 └── README.md
 ```
