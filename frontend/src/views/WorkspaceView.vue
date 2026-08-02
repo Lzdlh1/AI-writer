@@ -257,7 +257,7 @@
                 class="ws-entry-card"
                 @click="openEntryModal(lore)"
               >
-                <img v-if="bookParams.showIllustrations && lore.image" :src="lore.image" class="ws-entry-card__img" alt="" @error="lore.image = ''">
+                <img v-if="bookParams.showIllustrations && lore.image" :src="resolveImg(lore.image)" class="ws-entry-card__img" alt="" @error="lore.image = ''">
                 <div class="flex-1 min-w-0 flex flex-col" style="gap:var(--spacer-4)">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-medium truncate" style="color:var(--text-default)">{{ lore.keyword }}</span>
@@ -292,7 +292,7 @@
                 class="ws-entry-card"
                 @click="openEntryModal(char)"
               >
-                <img v-if="bookParams.showIllustrations && char.image" :src="char.image" class="ws-entry-card__img" alt="" @error="char.image = ''">
+                <img v-if="bookParams.showIllustrations && char.image" :src="resolveImg(char.image)" class="ws-entry-card__img" alt="" @error="char.image = ''">
                 <div class="flex-1 min-w-0 flex flex-col" style="gap:var(--spacer-4)">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-medium truncate" style="color:var(--text-default)">{{ char.keyword }}</span>
@@ -324,7 +324,7 @@
                 class="ws-entry-card"
                 @click="openEntryModal(mapEntry)"
               >
-                <img v-if="bookParams.showIllustrations && mapEntry.image" :src="mapEntry.image" class="ws-entry-card__img" alt="" @error="mapEntry.image = ''">
+                <img v-if="bookParams.showIllustrations && mapEntry.image" :src="resolveImg(mapEntry.image)" class="ws-entry-card__img" alt="" @error="mapEntry.image = ''">
                 <div class="flex-1 min-w-0 flex flex-col" style="gap:var(--spacer-4)">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-medium truncate" style="color:var(--text-default)">{{ mapEntry.keyword }}</span>
@@ -924,7 +924,7 @@
             <div class="flex flex-col gap-2">
               <span class="text-xs font-medium" style="color:var(--text-default)">插画 / 配图</span>
               <div class="flex flex-wrap items-center gap-2">
-                <img v-if="editingEntry.image" :src="editingEntry.image" alt="插图预览" style="width:64px;height:64px;object-fit:cover;border-radius:var(--radius-6)" @error="editingEntry.image = ''">
+                <img v-if="editingEntry.image" :src="resolveImg(editingEntry.image)" alt="插图预览" style="width:64px;height:64px;object-fit:cover;border-radius:var(--radius-6)" @error="editingEntry.image = ''">
                 <label class="ds-btn ds-btn--sm ds-btn--secondary cursor-pointer">
                   <img src="/assets/icons/upload.svg" width="12" height="12" alt="" class="icon"><span>本地上传</span>
                   <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" @change="uploadEntryImage" hidden>
@@ -1022,7 +1022,7 @@
             </div>
             <div class="flex flex-col" style="gap:var(--spacer-6)">
               <div v-for="preset in filteredPresets" :key="preset.id" class="flex gap-3 p-3 rounded-lg" style="background:var(--bg-overlay-l1)">
-                <img v-if="preset.image" :src="preset.image" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:var(--radius-6)" @error="preset.image = ''">
+                <img v-if="preset.image" :src="resolveImg(preset.image)" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:var(--radius-6)" @error="preset.image = ''">
                 <div class="flex-1 min-w-0">
                   <div class="text-xs font-medium truncate" style="color:var(--text-default)">{{ preset.keyword }}</div>
                   <p class="text-[11px] mt-1 ws-clamp" style="color:var(--text-secondary);line-height:var(--body-sm-line-height)">{{ preset.content.length > 80 ? preset.content.slice(0, 80) + '...' : preset.content }}</p>
@@ -1215,6 +1215,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { resolveImg } from '../utils/api'
 
 type ChatRole = 'system' | 'user' | 'ai'
 

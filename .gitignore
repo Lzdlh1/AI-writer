@@ -8,6 +8,10 @@ deploy/zougao
 deploy/zougao.exe
 deploy/dist/
 
+# Android 本地打包环境（JDK/SDK/APK 等，勿提交）
+.android-build/
+*.apk
+
 # 临时脚本 / 修复脚本
 *.cjs
 *.mjs
