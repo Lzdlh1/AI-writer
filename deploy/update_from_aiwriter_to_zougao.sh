@@ -45,7 +45,8 @@ echo "[2/6] 迁移数据（数据库/上传文件）..."
 mkdir -p "$NEW_DIR"
 if [ -n "$OLD_DIR" ] && [ "$OLD_DIR" != "$NEW_DIR" ]; then
   for item in database.db uploads temp.log; do
-    if [ -e "$OLD_DIR/$item" ]; then
+    # 目标已存在则跳过，避免重跑时用旧备份覆盖新数据
+    if [ -e "$OLD_DIR/$item" ] && [ ! -e "$NEW_DIR/$item" ]; then
       echo "  -> 迁移 $item"
       cp -a "$OLD_DIR/$item" "$NEW_DIR/$item"
     fi
@@ -124,9 +125,9 @@ else
   echo "  -> 未检测到 nginx，跳过 nginx 配置（服务仍直接监听 5173）"
 fi
 
-# ---------- 6. 启动新服务 ----------
-echo "[6/6] 启动新服务 zougao ..."
-systemctl start zougao
+# ---------- 6. 重启新服务 ----------
+echo "[6/6] 启动/重启新服务 zougao ..."
+systemctl restart zougao
 sleep 2
 systemctl status zougao --no-pager | head -n 12 || true
 
