@@ -1216,6 +1216,8 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { resolveImg } from '../utils/api'
+import { registerBackHandler } from '../utils/backHandler'
+import { Capacitor } from '@capacitor/core'
 
 type ChatRole = 'system' | 'user' | 'ai'
 
@@ -4560,6 +4562,23 @@ onMounted(async () => {
   autoScrollEnabled.value = true
   await scrollToLatestAiMessageStart()
   setTimeout(setupSidebarTouchScroll, 500)
+
+  // 系统返回键：优先关闭打开的弹窗
+  if (Capacitor.isNativePlatform()) {
+    registerBackHandler(() => {
+      if (showChapterModal.value) { closeChapterModal(); return true }
+      if (showEntryModal.value) { closeEntryModal(); return true }
+      if (fullscreenEditor.value.active) { closeFullscreenEditor(); return true }
+      if (showImageGenModal.value) { showImageGenModal.value = false; return true }
+      if (showCustomModelModal.value) { closeCustomModelModal(); return true }
+      if (showPresetModal.value) { showPresetModal.value = false; return true }
+      if (showModModal.value) { showModModal.value = false; return true }
+      if (showSkillModal.value) { showSkillModal.value = false; return true }
+      if (showModPresetModal.value) { showModPresetModal.value = false; return true }
+      if (showSkillPresetModal.value) { showSkillPresetModal.value = false; return true }
+      return false
+    })
+  }
 })
 </script>
 

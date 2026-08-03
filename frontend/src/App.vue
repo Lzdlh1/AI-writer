@@ -443,6 +443,8 @@ import { ref, onMounted } from 'vue'
 import { isDarkMode } from './composables/theme'
 import { saveAs } from 'file-saver'
 import JSZip from 'jszip'
+import { registerBackHandler } from './utils/backHandler'
+import { Capacitor } from '@capacitor/core'
 
 const isSidebarOpen = ref(false)
 const currentMenu = ref('main')
@@ -1036,6 +1038,17 @@ onMounted(() => {
     } catch(e) {}
   }
   applyUIParams()
+
+  // 系统返回键：设置抽屉打开时优先关闭抽屉
+  if (Capacitor.isNativePlatform()) {
+    registerBackHandler(() => {
+      if (isSidebarOpen.value) {
+        isSidebarOpen.value = false
+        return true
+      }
+      return false
+    })
+  }
   
   const savedParams = localStorage.getItem('ai_params')
   if (savedParams) {
