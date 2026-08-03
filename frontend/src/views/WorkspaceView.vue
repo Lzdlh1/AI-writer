@@ -4633,6 +4633,9 @@ onMounted(async () => {
       if (showSkillModal.value) { showSkillModal.value = false; return true }
       if (showModPresetModal.value) { showModPresetModal.value = false; return true }
       if (showSkillPresetModal.value) { showSkillPresetModal.value = false; return true }
+      // 移动端侧边栏逐级收起（与界面"收回"按钮动作一致）：面板 → 功能导航 → 聊天区
+      if (isNarrow.value && rightSidebarOpen.value) { collapsePanelToRail(); return true }
+      if (isMobileSidebarOpen.value) { isMobileSidebarOpen.value = false; return true }
       return false
     })
   }
@@ -4690,7 +4693,7 @@ details[open].ws-think > .ws-think__summary .ws-think__chev { transform: rotate(
 .ws-panel__scroll--fit { display: flex; flex-direction: column; overflow-y: hidden; padding-bottom: 0; }
 .ws-panel__scroll--fit .ws-pane--discuss { flex: 1; min-height: 0; gap: var(--spacer-8); }
 .ws-panel__scroll--fit .ws-pane--discuss .ws-discuss-chat { min-height: 0; }
-.ws-panel__scroll--fit .ws-pane--discuss .ws-discuss-input { padding-top: var(--spacer-8); border-top: 1px solid var(--border-neutral-l1); }
+.ws-panel__scroll--fit .ws-pane--discuss .ws-discuss-input { padding: var(--spacer-8) var(--spacer-4) var(--spacer-16); border-top: 1px solid var(--border-neutral-l1); }
 
 /* 讨论设置折叠栏 */
 .ws-collapse { border: 1px solid var(--border-neutral-l1); border-radius: var(--radius-8); background: var(--bg-overlay-l1); }

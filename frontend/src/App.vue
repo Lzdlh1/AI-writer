@@ -1039,10 +1039,15 @@ onMounted(() => {
   }
   applyUIParams()
 
-  // 系统返回键：设置抽屉打开时优先关闭抽屉
+  // 系统返回键：设置抽屉逐级返回（弹窗 → 二级菜单 → 收起抽屉）
   if (Capacitor.isNativePlatform()) {
     registerBackHandler(() => {
       if (isSidebarOpen.value) {
+        // 三级：供应商编辑弹窗优先关闭，回到二级 API 管理
+        if (showProviderModal.value) { closeProviderModal(); return true }
+        // 二级：回到主菜单
+        if (currentMenu.value !== 'main') { currentMenu.value = 'main'; return true }
+        // 一级：收起抽屉，回到工作区
         isSidebarOpen.value = false
         return true
       }
