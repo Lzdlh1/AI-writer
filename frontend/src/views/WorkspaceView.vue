@@ -19,13 +19,10 @@
         <span class="ws-topbar__meta text-[11px]" style="flex-shrink:0;color:var(--text-tertiary)">{{ chapters.length }} 章</span>
       </div>
       <div class="flex items-center gap-2" style="flex-shrink:0">
-        <button type="button" class="ds-composer__icon-btn ws-only-narrow" aria-label="收起面板" title="收起面板" @click="collapsePanelToRail">
-          <img src="/assets/icons/chevron-right.svg" width="16" height="16" alt="" class="icon">
-        </button>
         <button type="button" class="ds-composer__icon-btn ws-only-narrow" aria-label="功能导航" title="功能导航" @click="toggleMobileRail">
           <img src="/assets/icons/menu.svg" width="16" height="16" alt="" class="icon">
         </button>
-        <button type="button" class="ds-composer__icon-btn" aria-label="全屏" title="全屏" @click="toggleFullscreen">
+        <button v-if="!isNativeApp" type="button" class="ds-composer__icon-btn" aria-label="全屏" title="全屏" @click="toggleFullscreen">
           <img src="/assets/icons/arrow-expand.svg" width="16" height="16" alt="" class="icon">
         </button>
       </div>
@@ -90,16 +87,15 @@
               class="ds-composer__input"
               rows="1"
               v-model="inputForm"
-              placeholder="输入指令或剧情走向…（Enter 发送，Shift+Enter 换行）"
+              placeholder="输入指令或剧情走向…（Enter 换行，点击发送按钮发送）"
               @input="autoResizeTextarea"
-              @keydown.enter.exact="handleEnter"
             ></textarea>
             <div class="ds-composer__toolbar">
               <div class="ds-composer__tools">
                 <button class="ds-composer__icon-btn" type="button" title="生成插图" aria-label="生成插图" @click="openImageGenModal">
                   <img src="/assets/icons/image.svg" width="18" height="18" alt="" class="icon">
                 </button>
-                <span class="text-[11px]" style="color:var(--text-tertiary)">Enter 发送 · Shift+Enter 换行</span>
+                <span class="text-[11px]" style="color:var(--text-tertiary)">Enter 换行 · 点击发送</span>
               </div>
               <div class="ds-composer__actions">
                 <button class="ds-composer__send" type="button" :disabled="!inputForm.trim() || isTyping" aria-label="发送" @click="handleSendMessage">
@@ -119,7 +115,7 @@
             <img src="/assets/icons/chevron-right.svg" width="16" height="16" alt="" class="icon">
           </button>
         </header>
-        <div class="ws-panel__scroll">
+        <div class="ws-panel__scroll" :class="{ 'ws-panel__scroll--fit': rightSidebarTab === 'discuss' }">
 
           <!-- 1 大纲 -->
           <section v-if="rightSidebarTab === 'chapters'" class="ws-pane">
@@ -546,31 +542,35 @@
           </section>
 
           <!-- 9 讨论 -->
-          <section v-else-if="rightSidebarTab === 'discuss'" class="ws-pane">
-            <div class="flex flex-col" style="gap:var(--spacer-8)">
-              <span class="text-xs font-medium" style="color:var(--text-default)">讨论设置</span>
-              <div class="grid grid-cols-2 gap-2">
-                <select class="ds-select" v-model="bookParams.discussProvider" @change="saveBookParams">
-                  <option v-for="g in providerModelGroups" :key="g.id" :value="g.id">{{ g.label }}</option>
-                </select>
-                <select class="ds-select" v-model="bookParams.discussModel" @change="saveBookParams">
-                  <option value="">跟随写作模型</option>
-                  <option v-for="m in (providerModelGroups.find(g => g.id === bookParams.discussProvider)?.models || [])" :key="m.value" :value="m.value">{{ m.name }}</option>
-                </select>
+          <section v-else-if="rightSidebarTab === 'discuss'" class="ws-pane ws-pane--discuss">
+            <details class="ws-collapse">
+              <summary class="ws-collapse__summary">
+                <span class="flex items-center gap-1 text-xs font-medium" style="color:var(--text-default)"><img src="/assets/icons/sliders.svg" width="13" height="13" alt="" class="icon">讨论设置</span>
+                <img src="/assets/icons/chevron-down.svg" width="13" height="13" alt="" class="icon ws-collapse__chev">
+              </summary>
+              <div class="flex flex-col" style="gap:var(--spacer-8);padding-top:var(--spacer-8)">
+                <div class="grid grid-cols-2 gap-2">
+                  <select class="ds-select" v-model="bookParams.discussProvider" @change="saveBookParams">
+                    <option v-for="g in providerModelGroups" :key="g.id" :value="g.id">{{ g.label }}</option>
+                  </select>
+                  <select class="ds-select" v-model="bookParams.discussModel" @change="saveBookParams">
+                    <option value="">跟随写作模型</option>
+                    <option v-for="m in (providerModelGroups.find(g => g.id === bookParams.discussProvider)?.models || [])" :key="m.value" :value="m.value">{{ m.name }}</option>
+                  </select>
+                </div>
+                <div class="flex items-center gap-4">
+                  <span class="flex items-center gap-2 text-[11px]" style="color:var(--text-secondary)">流式<label class="ds-switch ds-switch--sm"><input type="checkbox" v-model="bookParams.discussStreamingEnabled" @change="saveBookParams"><span class="ds-switch__thumb"></span></label></span>
+                  <span class="flex items-center gap-2 text-[11px]" style="color:var(--text-secondary)">思考链<label class="ds-switch ds-switch--sm"><input type="checkbox" v-model="bookParams.discussShowThinking" @change="saveBookParams"><span class="ds-switch__thumb"></span></label></span>
+                </div>
               </div>
-              <div class="flex items-center gap-4">
-                <span class="flex items-center gap-2 text-[11px]" style="color:var(--text-secondary)">流式<label class="ds-switch ds-switch--sm"><input type="checkbox" v-model="bookParams.discussStreamingEnabled" @change="saveBookParams"><span class="ds-switch__thumb"></span></label></span>
-                <span class="flex items-center gap-2 text-[11px]" style="color:var(--text-secondary)">思考链<label class="ds-switch ds-switch--sm"><input type="checkbox" v-model="bookParams.discussShowThinking" @change="saveBookParams"><span class="ds-switch__thumb"></span></label></span>
-              </div>
-            </div>
+            </details>
 
-            <div class="flex flex-col" style="gap:var(--spacer-8)">
-              <span class="text-xs font-medium" style="color:var(--text-default)">讨论记录</span>
-              <div ref="discussScrollRef" class="flex flex-col" style="gap:var(--spacer-8);max-height:320px;overflow-y:auto;">
+            <div class="flex flex-col ws-discuss-chat" style="flex:1;min-height:0;gap:var(--spacer-8)">
+              <div ref="discussScrollRef" class="flex flex-col ws-discuss-scroll" style="gap:var(--spacer-8);flex:1;min-height:0;overflow-y:auto;">
                 <div v-if="discussMessages.length === 0" class="flex flex-col gap-1 p-3 rounded-lg" style="background:var(--bg-overlay-l1)">
                   <p class="text-xs" style="color:var(--text-secondary)">💡 开始讨论你的故事吧！例如：主角接下来应该去哪里？</p>
                 </div>
-                <div v-for="(msg, index) in discussMessages" :key="index" class="flex flex-col gap-2 p-3 rounded-lg" style="background:var(--bg-overlay-l1)">
+                <div v-for="(msg, index) in discussMessages" :key="index" class="discuss-message flex flex-col gap-2 p-3 rounded-lg" :class="msg.role === 'ai' ? 'ai' : 'user'" style="background:var(--bg-overlay-l1)">
                   <span class="text-[11px]" :style="msg.role === 'ai' ? 'color:var(--text-brand)' : 'color:var(--text-secondary)'">{{ msg.role === 'ai' ? '写作 AI' : '作者' }}</span>
                   <details v-if="msg.role === 'ai' && msg.reasoning_content && bookParams.discussShowThinking" class="ws-think" style="color:var(--text-tertiary)">
                     <summary class="ws-think__summary">
@@ -587,11 +587,19 @@
                   <span class="text-xs" style="color:var(--text-tertiary)"><span class="typing-indicator">正在思考剧情...</span></span>
                 </div>
               </div>
-            </div>
 
-            <div class="flex items-center gap-2">
-              <div class="ds-input" style="flex:1;min-width:0"><input v-model="discussInput" placeholder="补充讨论…" @keyup.enter.exact="handleDiscussSend"></div>
-              <button type="button" class="ds-btn ds-btn--icon ds-btn--secondary" aria-label="发送" :disabled="!discussInput.trim() || isDiscussTyping" @click="handleDiscussSend"><img src="/assets/icons/send.svg" width="14" height="14" alt="" class="icon"></button>
+              <div class="flex items-end gap-2 ws-discuss-input">
+                <textarea
+                  ref="discussInputRef"
+                  v-model="discussInput"
+                  rows="1"
+                  class="ds-composer__input"
+                  placeholder="补充讨论…（Enter 换行，点击发送）"
+                  style="flex:1;min-width:0;max-height:100px"
+                  @input="autoResizeDiscussInput"
+                ></textarea>
+                <button type="button" class="ds-btn ds-btn--icon ds-btn--secondary" style="flex-shrink:0" aria-label="发送" :disabled="!discussInput.trim() || isDiscussTyping" @click="handleDiscussSend"><img src="/assets/icons/send.svg" width="14" height="14" alt="" class="icon"></button>
+              </div>
             </div>
           </section>
 
@@ -788,7 +796,10 @@
       <div class="ds-dialog flex flex-col" style="max-width:720px;max-height:86vh">
         <div class="ds-dialog__head">
           <span class="ds-dialog__title">章节编辑</span>
-          <button class="ds-dialog__close" aria-label="关闭" @click="closeChapterModal"><img src="/assets/icons/x.svg" width="14" height="14" alt="" class="icon"></button>
+          <div class="flex items-center gap-1">
+            <button type="button" class="ds-dialog__close" aria-label="沉浸式阅读" title="沉浸式阅读" @click="openChapterReader"><img src="/assets/icons/scroll-text.svg" width="14" height="14" alt="" class="icon"></button>
+            <button class="ds-dialog__close" aria-label="关闭" @click="closeChapterModal"><img src="/assets/icons/x.svg" width="14" height="14" alt="" class="icon"></button>
+          </div>
         </div>
         <div class="ds-dialog__body" style="flex:1 1 auto;overflow-y:auto">
           <div class="flex flex-col" style="gap:var(--spacer-12)">
@@ -825,6 +836,33 @@
           <button class="ds-btn ds-btn--secondary" @click="closeChapterModal">取消</button>
           <button class="ds-btn ds-btn--brand" @click="saveEditedChapter">{{ isExtractModal ? '确认入库' : '保存' }}</button>
         </div>
+      </div>
+    </div>
+
+    <!-- ═══ 弹窗：章节沉浸式阅读（全屏铺满、边读边改） ═══ -->
+    <div v-if="chapterReaderActive" class="ws-overlay">
+      <div class="ws-reader">
+        <header class="ws-reader__head">
+          <div class="flex items-center gap-2 min-w-0" style="flex:1">
+            <button type="button" class="ds-composer__icon-btn" style="flex-shrink:0" aria-label="退出阅读" title="退出阅读" @click="closeChapterReader">
+              <img src="/assets/icons/arrow-left.svg" width="18" height="18" alt="" class="icon">
+            </button>
+            <div class="ds-input" style="flex:1;min-width:0"><input v-model="editingChapter.title" placeholder="章节标题" style="font-weight:600"></div>
+          </div>
+          <div class="flex items-center gap-2" style="flex-shrink:0">
+            <div class="ws-pills">
+              <button v-for="s in [14, 16, 18, 22, 26]" :key="s" type="button" class="ws-pill num" :class="{ 'is-active': editorFontSize === s }" @click="editorFontSize = s">{{ s }}</button>
+            </div>
+            <button type="button" class="ds-btn ds-btn--sm ds-btn--secondary" @click="editorFontFamily = editorFontFamily === 'serif' ? 'sans-serif' : 'serif'">{{ editorFontFamily === 'serif' ? '无衬线' : '衬线' }}</button>
+            <button type="button" class="ds-btn ds-btn--sm ds-btn--brand" @click="saveEditedChapter">保存</button>
+          </div>
+        </header>
+        <textarea
+          v-model="editingChapter.content"
+          class="ws-reader__content"
+          :style="{ fontFamily: editorFontFamily === 'sans-serif' ? 'system-ui, -apple-system, sans-serif' : editorFontFamily === 'serif' ? 'Georgia, serif' : 'monospace', fontSize: editorFontSize + 'px' }"
+          placeholder="在这里自由编辑小说正文..."
+        ></textarea>
       </div>
     </div>
 
@@ -1437,6 +1475,9 @@ const router = useRouter()
 const route = useRoute()
 const bookId = Number(route.params.id)
 
+// 是否原生 App（Capacitor）：App 内隐藏浏览器专用功能（如全屏按钮）
+const isNativeApp = !!(window as any).Capacitor?.isNativePlatform?.()
+
 const titleInputRef = ref<HTMLInputElement | null>(null)
 const inputTextareaRef = ref<HTMLTextAreaElement | null>(null)
 const chatScrollRef = ref<HTMLElement | null>(null)
@@ -1532,10 +1573,12 @@ const discussMessages = ref<ChatMessage[]>([])
 const discussInput = ref('')
 const isDiscussTyping = ref(false)
 const discussScrollRef = ref<HTMLElement | null>(null)
+const discussInputRef = ref<HTMLElement | null>(null)
 const isExportingBook = ref(false)
 
 const showChapterModal = ref(false)
 const isExtractModal = ref(false)
+const chapterReaderActive = ref(false)
 const showEntryModal = ref(false)
 const showPresetModal = ref(false)
 const presetCategoryFilter = ref('lore')
@@ -1755,6 +1798,14 @@ const autoResizeTextarea = () => {
   if (!el) return
   el.style.height = '52px'
   const maxHeight = window.innerWidth <= 768 ? 120 : 180
+  el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`
+}
+
+const autoResizeDiscussInput = () => {
+  const el = discussInputRef.value
+  if (!el) return
+  el.style.height = 'auto'
+  const maxHeight = 100
   el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`
 }
 
@@ -2098,9 +2149,18 @@ const openChapterModal = (chap: Chapter) => {
   showChapterModal.value = true
 }
 
+const openChapterReader = () => {
+  chapterReaderActive.value = true
+}
+
+const closeChapterReader = () => {
+  chapterReaderActive.value = false
+}
+
 const closeChapterModal = () => {
   showChapterModal.value = false
   isExtractModal.value = false
+  chapterReaderActive.value = false
 }
 
 type FullscreenEditorState = {
@@ -3320,10 +3380,6 @@ const getActiveDiscussEntries = (userPrompt: string, discussRoundCount: number) 
   return activeEntries.map(e => e.text)
 }
 
-const handleEnter = () => {
-  handleSendMessage()
-}
-
 const handleSendMessage = async () => {
   await sendMessage()
 }
@@ -3770,7 +3826,7 @@ const sendDiscussToWriting = (content: string) => {
   if (!content.trim() || isTyping.value) return
   inputForm.value = content.trim()
   rightSidebarTab.value = 'chapters'
-  showToast('已填入写作输入框，按 Enter 发送给写作AI')
+  showToast('已填入写作输入框，点击发送按钮发送给写作AI')
   nextTick(() => {
     const ta = inputTextareaRef.value
     if (ta) {
@@ -4566,6 +4622,7 @@ onMounted(async () => {
   // 系统返回键：优先关闭打开的弹窗
   if (Capacitor.isNativePlatform()) {
     registerBackHandler(() => {
+      if (chapterReaderActive.value) { closeChapterReader(); return true }
       if (showChapterModal.value) { closeChapterModal(); return true }
       if (showEntryModal.value) { closeEntryModal(); return true }
       if (fullscreenEditor.value.active) { closeFullscreenEditor(); return true }
@@ -4628,6 +4685,32 @@ details[open].ws-think > .ws-think__summary .ws-think__chev { transform: rotate(
 .ws-panel-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--spacer-8); padding: var(--spacer-12) var(--spacer-16); border-bottom: 1px solid var(--border-neutral-l1); }
 .ws-rail { flex: 0 0 76px; width: 76px; display: flex; flex-direction: column; align-items: center; gap: var(--spacer-4); padding: var(--spacer-12) 0; border-left: 1px solid var(--border-neutral-l1); background: var(--bg-base-secondary); }
 .ws-pane { display: flex; flex-direction: column; gap: var(--spacer-16); }
+
+/* 讨论面板：输入框贴底布局 */
+.ws-panel__scroll--fit { display: flex; flex-direction: column; overflow-y: hidden; padding-bottom: 0; }
+.ws-panel__scroll--fit .ws-pane--discuss { flex: 1; min-height: 0; gap: var(--spacer-8); }
+.ws-panel__scroll--fit .ws-pane--discuss .ws-discuss-chat { min-height: 0; }
+.ws-panel__scroll--fit .ws-pane--discuss .ws-discuss-input { padding-top: var(--spacer-8); border-top: 1px solid var(--border-neutral-l1); }
+
+/* 讨论设置折叠栏 */
+.ws-collapse { border: 1px solid var(--border-neutral-l1); border-radius: var(--radius-8); background: var(--bg-overlay-l1); }
+.ws-collapse__summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--spacer-8); padding: var(--spacer-8) var(--spacer-12); cursor: pointer; user-select: none; border-radius: var(--radius-8); transition: background .15s ease; }
+.ws-collapse__summary::-webkit-details-marker { display: none; }
+.ws-collapse__summary:hover { background: var(--bg-overlay-l2); }
+.ws-collapse__chev { transition: transform .15s ease; }
+details[open].ws-collapse > .ws-collapse__summary .ws-collapse__chev { transform: rotate(180deg); }
+.ws-collapse > div { padding: 0 var(--spacer-12) var(--spacer-12); }
+
+/* 章节沉浸式阅读（全屏铺满、边读边改） */
+.ws-reader { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--bg-base-default); }
+.ws-reader__head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--spacer-12); padding: var(--spacer-12) var(--spacer-16); border-bottom: 1px solid var(--border-neutral-l1); background: var(--bg-base-secondary); }
+.ws-reader__head .ds-input { background: transparent; box-shadow: none; border: none; }
+.ws-reader__head .ds-input input { font-size: var(--heading-sm-font-size); }
+.ws-reader__content { flex: 1 1 auto; min-height: 0; width: 100%; resize: none; border: none; outline: none; padding: clamp(16px, 5vw, 64px) clamp(16px, 8vw, 120px); line-height: 2; background: transparent; color: var(--text-default); box-sizing: border-box; }
+@media (max-width: 768px) {
+  .ws-reader__content { padding: 16px; }
+  .ws-reader__head { flex-wrap: wrap; }
+}
 
 /* 胶囊按钮 */
 .ws-pills { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: var(--radius-full); background: var(--bg-overlay-l1); align-self: flex-start; flex-wrap: wrap; }
