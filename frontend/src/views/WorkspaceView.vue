@@ -13,8 +13,8 @@
           <img src="/assets/icons/arrow-left.svg" width="18" height="18" alt="" class="icon">
         </button>
         <span v-if="!editingTitle" class="ws-book-title" title="双击编辑书名" @dblclick="startEditTitle" style="font-size:var(--heading-sm-font-size);font-weight:600;color:var(--text-default);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;max-width:min(45vw,320px);cursor:default">{{ bookTitle }}</span>
-        <div v-else class="flex items-center gap-2" style="flex-shrink:0">
-          <input ref="titleInputRef" v-model="titleDraft" class="edit-input" style="width:200px;padding:6px 10px;font-size:13px;" @keydown.enter.prevent="saveTitle" @keydown.escape.prevent="cancelEditTitle" @blur="saveTitle" />
+        <div v-else class="flex items-center gap-2" style="flex:0 1 auto;min-width:0">
+          <input ref="titleInputRef" v-model="titleDraft" class="edit-input" style="width:200px;max-width:100%;padding:6px 10px;font-size:13px;" @keydown.enter.prevent="saveTitle" @keydown.escape.prevent="cancelEditTitle" @blur="saveTitle" />
         </div>
         <span class="ws-topbar__meta text-[11px]" style="flex-shrink:0;color:var(--text-tertiary)">{{ chapters.length }} 章</span>
       </div>
@@ -999,12 +999,12 @@
                   <div class="wb-row__body">
                     <p v-if="openRecordIndex !== idx" class="wb-row__preview">{{ (rec.detail || '').trim() || '（暂无内容，点击展开编辑）' }}</p>
                     <div v-else class="wb-record-edit">
-                      <div class="flex gap-2">
-                        <div class="flex flex-col gap-2" style="flex:0 0 104px">
+                      <div class="wb-record-edit__row">
+                        <div class="wb-record-edit__col wb-record-edit__col--num">
                           <span class="text-[11px]" style="color:var(--text-tertiary)">章节序号</span>
                           <div class="ds-input num"><input v-model.number="rec.chapter_no" type="number" min="0" placeholder="0"></div>
                         </div>
-                        <div class="flex flex-col gap-2" style="flex:1">
+                        <div class="wb-record-edit__col">
                           <span class="text-[11px]" style="color:var(--text-tertiary)">关键词</span>
                           <div class="ds-input"><input v-model="rec.keyword" placeholder="这条记录的小标题，如：修为突破"></div>
                         </div>
@@ -1880,7 +1880,7 @@ const createEmptyEntry = (category = 'lore'): EditableEntry => ({
 
 const createEntryPayload = (category = 'lore') => createEmptyEntry(category)
 
-const editingEntry = ref<EditableEntry>(createEmptyEntry())
+const editingEntry = ref<EditableEntry>(createEmptyEntry('lore'))
 
 let toastTimeout: number | null = null
 let persistChatTimer: number | null = null
@@ -5003,7 +5003,11 @@ details[open].ws-collapse > .ws-collapse__summary .ws-collapse__chev { transform
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   overflow-wrap: anywhere;
 }
-.wb-record-edit { display: flex; flex-direction: column; gap: var(--spacer-8); }
+.wb-record-edit { display: flex; flex-direction: column; gap: var(--spacer-8); min-width: 0; }
+/* 章节序号 / 关键词 两列：都用 min-width:0，窄屏时按比例收缩而不是互相顶出去 */
+.wb-record-edit__row { display: flex; gap: var(--spacer-8); min-width: 0; }
+.wb-record-edit__col { display: flex; flex-direction: column; gap: var(--spacer-8); flex: 1 1 0; min-width: 0; }
+.wb-record-edit__col--num { flex: 0 1 104px; min-width: 76px; max-width: 120px; }
 .wb-empty { padding: var(--spacer-8) 0; font-size: var(--body-xs-font-size, 10px); color: var(--text-tertiary); }
 
 /* 章节行 */
