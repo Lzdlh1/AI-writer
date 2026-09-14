@@ -18,7 +18,9 @@
         <h2 v-else-if="currentMenu === 'data'">数据管理</h2>
         <h2 v-else-if="currentMenu === 'repo'">全局仓库</h2>
         <h2 v-else-if="currentMenu === 'exportConfig'">导出设置</h2>
-        <button class="close-btn" v-if="currentMenu === 'main'" @click="toggleSidebar">✖</button>
+        <button class="close-btn" v-if="currentMenu === 'main'" @click="toggleSidebar" aria-label="关闭设置">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
       </div>
 
       <div class="sidebar-content">
@@ -111,6 +113,51 @@
           </div>
 
           <button class="save-btn" @click="saveKeys">{{ isSavingKeys ? '已保存！' : '保存所有配置' }}</button>
+
+          <!-- 云端同步：独立组件，用同一串密钥在多台设备间共用一份 API 配置 -->
+          <div class="sync-card">
+            <div class="sync-card__head">
+              <span class="sync-card__title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+                云端同步
+              </span>
+              <span class="sync-card__badge" :class="isCryptoAvailable ? 'is-safe' : 'is-warn'">
+                {{ isCryptoAvailable ? '端到端加密' : '需 HTTPS' }}
+              </span>
+            </div>
+            <p class="sync-card__desc">
+              用同一串同步密钥，在别的设备点「从云端拉取」，即可拿到全部供应商与 API Key，不用重新配置。
+              配置在本地加密后才上传，服务器只保存密文，看不到你的 Key。
+            </p>
+            <div class="sync-card__field">
+              <input
+                v-model="syncKey"
+                :type="showSyncKey ? 'text' : 'password'"
+                placeholder="同步密钥（自定义，建议 16 位以上）"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                @keyup.enter="pullVault"
+              />
+              <button type="button" class="sync-card__eye" :title="showSyncKey ? '隐藏密钥' : '显示密钥'" @click="showSyncKey = !showSyncKey">
+                <svg v-if="showSyncKey" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <div class="sync-card__actions">
+              <button type="button" class="sync-btn sync-btn--primary" :disabled="syncBusy" @click="pushVault">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><polyline points="5 12 12 5 19 12"/></svg>
+                上传到云端
+              </button>
+              <button type="button" class="sync-btn" :disabled="syncBusy" @click="pullVault">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><polyline points="19 12 12 19 5 12"/></svg>
+                从云端拉取
+              </button>
+              <button type="button" class="sync-btn sync-btn--ghost" :disabled="syncBusy" @click="generateSyncKey">生成随机密钥</button>
+            </div>
+            <p v-if="syncStatus" class="sync-card__status" :class="'is-' + syncStatusType">{{ syncStatus }}</p>
+            <p v-else-if="syncLastAt" class="sync-card__status is-info">云端配置最后更新：{{ formatSyncTime(syncLastAt) }}</p>
+          </div>
         </section>
 
         <!-- Provider 编辑弹窗 -->
@@ -139,7 +186,9 @@
               <label>可用模型列表</label>
               <div v-for="(m, idx) in editingProvider?.models" :key="idx" style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
                 <span style="flex:1; font-size:13px;">{{ m.name }} (<code style="background:var(--hover-bg); padding:1px 4px; border-radius:3px; font-size:12px;">{{ m.value }}</code>)</span>
-                <button @click="removeModelFromEditingProvider(idx)" style="background:none; border:none; color:var(--status-error-default); cursor:pointer; font-size:14px; padding:2px;">✕</button>
+                <button @click="removeModelFromEditingProvider(idx)" :aria-label="`移除模型 ${m.name}`" class="model-remove-btn">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+                </button>
               </div>
               <div style="display:flex; gap:6px; margin-top:6px;">
                 <input v-model="newModelDraft.name" placeholder="模型名（如 GPT-4o）" style="flex:2; padding:0.4rem; border:1px solid var(--border-color); background:var(--bg-color); color:var(--text-color); border-radius:4px; font-size:12px;" />
@@ -247,12 +296,14 @@
         <section v-else-if="currentMenu === 'data'" class="settings-section animate-slide-in">
           <h3>数据管理</h3>
           <button class="outline-btn" @click="exportData" :disabled="isExporting">
-            {{ isExporting ? '导出中...' : '⬇️ 导出全部数据 (.zip)' }}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><line x1="3" y1="21" x2="21" y2="21"/></svg>
+            <span>{{ isExporting ? '导出中...' : '导出全部数据 (.zip)' }}</span>
           </button>
           <div style="position: relative; margin-top: 0.5rem;">
             <input type="file" ref="fileInput" accept=".zip" style="display: none" @change="importData" />
             <button class="outline-btn" @click="triggerFileInput" :disabled="isImporting">
-              {{ isImporting ? '导入中...' : '⬆️ 导入数据' }}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9"/><polyline points="7 14 12 9 17 14"/><line x1="3" y1="3" x2="21" y2="3"/></svg>
+              <span>{{ isImporting ? '导入中...' : '导入数据' }}</span>
             </button>
           </div>
           <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px;">注意：导入数据会覆盖当前系统中的所有小说和设定，请谨慎操作。</p>
@@ -433,7 +484,11 @@
 
     <!-- 动态路由视图 -->
     <main class="app-main">
-      <router-view @toggle-sidebar="toggleSidebar"></router-view>
+      <router-view v-slot="{ Component }">
+        <transition name="route" mode="out-in">
+          <component :is="Component" @toggle-sidebar="toggleSidebar" />
+        </transition>
+      </router-view>
     </main>
   </div>
 </template>
@@ -908,6 +963,143 @@ const saveKeys = () => {
   setTimeout(() => isSavingKeys.value = false, 1500)
 }
 
+// ========== 云端同步：API 配置保险箱（端到端加密，多端共用一份 Key） ==========
+const syncKey = ref('')
+const showSyncKey = ref(false)
+const syncBusy = ref(false)
+const syncStatus = ref('')
+const syncStatusType = ref<'info' | 'success' | 'error'>('info')
+const syncLastAt = ref('')
+
+/** 浏览器只在 HTTPS / localhost 等安全上下文下提供 WebCrypto，否则无法加密 */
+const isCryptoAvailable = ref(typeof crypto !== 'undefined' && !!crypto.subtle)
+
+const setSyncStatus = (msg: string, type: 'info' | 'success' | 'error' = 'info') => {
+  syncStatus.value = msg
+  syncStatusType.value = type
+}
+
+const formatSyncTime = (iso: string) => {
+  const d = new Date(iso)
+  return isNaN(d.getTime()) ? iso : d.toLocaleString()
+}
+
+const bufToBase64 = (buf: ArrayBuffer) => {
+  const bytes = new Uint8Array(buf)
+  let str = ''
+  for (let i = 0; i < bytes.length; i++) str += String.fromCharCode(bytes[i])
+  return btoa(str)
+}
+
+const base64ToBytes = (b64: string) => {
+  const str = atob(b64)
+  const bytes = new Uint8Array(str.length)
+  for (let i = 0; i < str.length; i++) bytes[i] = str.charCodeAt(i)
+  return bytes
+}
+
+/** 由同步密钥推导「保险箱 ID」与「AES-GCM 密钥」，密钥本身不上传 */
+const deriveVaultCrypto = async (key: string) => {
+  const enc = new TextEncoder()
+  const idBuf = await crypto.subtle.digest('SHA-256', enc.encode('zougao-vault:' + key))
+  const id = Array.from(new Uint8Array(idBuf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 40)
+  const baseKey = await crypto.subtle.importKey('raw', enc.encode(key), 'PBKDF2', false, ['deriveKey'])
+  const aesKey = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: enc.encode(id), iterations: 150000, hash: 'SHA-256' },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  )
+  return { id, aesKey }
+}
+
+const encryptVault = async (key: string, plain: string) => {
+  const { id, aesKey } = await deriveVaultCrypto(key)
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, new TextEncoder().encode(plain))
+  const merged = new Uint8Array(iv.length + cipher.byteLength)
+  merged.set(iv, 0)
+  merged.set(new Uint8Array(cipher), iv.length)
+  return { id, payload: bufToBase64(merged.buffer) }
+}
+
+const decryptVault = async (key: string, payload: string) => {
+  const { aesKey } = await deriveVaultCrypto(key)
+  const raw = base64ToBytes(payload)
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, aesKey, raw.slice(12))
+  return new TextDecoder().decode(plain)
+}
+
+const generateSyncKey = () => {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
+  const bytes = crypto.getRandomValues(new Uint8Array(24))
+  syncKey.value = Array.from(bytes).map(b => alphabet[b % alphabet.length]).join('')
+  showSyncKey.value = true
+  setSyncStatus('已生成随机密钥，请复制保存好；其它设备填同一串才能拉到配置', 'success')
+}
+
+const requireSyncKey = () => {
+  if (!isCryptoAvailable.value) {
+    setSyncStatus('当前访问方式不支持加密同步：请改用 HTTPS 或 localhost 打开本应用', 'error')
+    return false
+  }
+  if (syncKey.value.trim().length < 8) {
+    setSyncStatus('同步密钥至少 8 位，建议 16 位以上', 'error')
+    return false
+  }
+  return true
+}
+
+const pushVault = async () => {
+  if (!requireSyncKey()) return
+  syncBusy.value = true
+  setSyncStatus('正在本地加密并上传...')
+  try {
+    const plain = JSON.stringify({ v: 1, savedAt: new Date().toISOString(), ...getProvidersData() })
+    const { id, payload } = await encryptVault(syncKey.value.trim(), plain)
+    const res = await fetch(`/api/sync/vault/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: payload }),
+    })
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || '上传失败')
+    const body = await res.json()
+    syncLastAt.value = body?.data?.updated_at || new Date().toISOString()
+    setSyncStatus('已加密上传到云端，其它设备用同一串密钥即可拉取', 'success')
+  } catch (e: any) {
+    setSyncStatus('上传失败：' + (e?.message || '请检查网络与服务器地址'), 'error')
+  } finally {
+    syncBusy.value = false
+  }
+}
+
+const pullVault = async () => {
+  if (!requireSyncKey()) return
+  syncBusy.value = true
+  setSyncStatus('正在从云端拉取...')
+  try {
+    const { id } = await deriveVaultCrypto(syncKey.value.trim())
+    const res = await fetch(`/api/sync/vault/${id}`)
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || '云端没有该密钥对应的配置')
+    const body = await res.json()
+    const plain = await decryptVault(syncKey.value.trim(), body?.data?.data || '')
+    const cfg = JSON.parse(plain)
+    if (!Array.isArray(cfg.providers)) throw new Error('云端内容不是有效的 API 配置')
+    providers.value = cfg.providers
+    useGlobalProxy.value = !!cfg.useGlobalProxy
+    globalProxyProviderId.value = cfg.globalProxyProviderId || ''
+    saveKeys()
+    syncLastAt.value = body?.data?.updated_at || ''
+    setSyncStatus(`已拉取 ${providers.value.length} 个供应商配置并写入本机`, 'success')
+  } catch (e: any) {
+    const msg = String(e?.name === 'OperationError' ? '密钥不正确或云端配置已损坏' : (e?.message || '拉取失败'))
+    setSyncStatus('拉取失败：' + msg, 'error')
+  } finally {
+    syncBusy.value = false
+  }
+}
+
 const openProviderModal = (provider: Provider) => {
   editingProvider.value = { ...provider }
   editingNewCustomProvider.value = !provider.builtIn
@@ -1073,6 +1265,7 @@ onMounted(() => {
 
 /* ---------- 亮色主题 ---------- */
 :root {
+  color-scheme: light;
   /* bg */
   --bg-base-default: #f5f6f8;
   --bg-base-secondary: #ffffff;
@@ -1164,12 +1357,15 @@ onMounted(() => {
   --accent-violet: #7d5fd0;
   --accent-slate: #5a5e66;
 
-  /* spacing / radius 共用（暗色同值） */
-  --radius-2: 2px;
-  --radius-4: 4px;
-  --radius-6: 6px;
-  --radius-8: 8px;
-  --radius-10: 10px;
+  /* spacing / radius 共用（暗色同值）
+   * 视觉打磨：圆角阶梯整体上调一档，界面更柔和、更有呼吸感 */
+  --radius-2: 6px;
+  --radius-4: 8px;
+  --radius-6: 10px;
+  --radius-8: 12px;
+  --radius-10: 16px;
+  --radius-12: 18px;
+  --radius-16: 22px;
   --radius-full: 9999px;
   --spacer-0: 0px;
   --spacer-4: 4px;
@@ -1216,6 +1412,11 @@ onMounted(() => {
   --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-base: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-slow: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  /* 视觉打磨：统一的动效曲线（柔和出场 / 弹性回弹 / 按压） */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --t-press: 0.1s var(--ease-out-soft);
+  --t-enter: 0.26s var(--ease-out-soft);
   --font-sans: "SF Pro Text", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
   --font-family-default: "SF Pro Text", system-ui, -apple-system, sans-serif;
@@ -1225,6 +1426,7 @@ onMounted(() => {
 
 /* ---------- 暗色主题（新UI设计稿原始值） ---------- */
 .dark {
+  color-scheme: dark;
   --bg-base-default: #1a1b1d;
   --bg-base-secondary: #222427;
   --bg-base-tertiary: #2a2d31;
@@ -1358,6 +1560,182 @@ body, html {
 *::-webkit-scrollbar-track { background: transparent; }
 *::-webkit-scrollbar-thumb { background: var(--border-neutral-l2); border-radius: 3px; }
 *::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+/* ═══════════════════════════════════════════════════════════════
+   视觉打磨层（Polish Layer）
+   —— 更柔和的圆角 / 统一的按压反馈 / 轻微过场动画
+   —— 仅覆盖通用组件类（ds-），不改动各页面自有布局
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 1. 参与按压反馈的交互元素：统一过渡曲线 ── */
+.ds-btn,
+.ds-menu__item,
+.ds-navlist__item,
+.ds-filetree__row,
+.ds-activityrail__btn,
+.ds-composer__icon-btn,
+.ds-composer__send,
+.ds-composer__model,
+.ds-tab,
+.ds-pagination__item,
+.ds-dialog__close,
+.ds-settingrow__btn,
+.ds-settingrow__select,
+.ds-settingrow__iconbtn,
+.ds-settingrow__btn--danger,
+.ds-pagehead__btn,
+.ds-editortab,
+.ds-switch,
+.ds-check,
+.ds-radio {
+  transition:
+    transform var(--t-press),
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-base),
+    opacity var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── 2. 按压反馈：轻微缩放 + 底色加深，"点击痕迹"清晰可见 ── */
+.ds-btn:not(:disabled):active,
+.ds-menu__item:active,
+.ds-navlist__item:active,
+.ds-filetree__row:active,
+.ds-pagehead__btn:active,
+.ds-settingrow__btn:active,
+.ds-settingrow__select:active,
+.ds-editortab:active {
+  transform: scale(0.955);
+}
+/* 图标型按钮：按压幅度更明显，更有"按下去"的手感 */
+.ds-activityrail__btn:active,
+.ds-composer__icon-btn:active,
+.ds-dialog__close:active,
+.ds-settingrow__iconbtn:active,
+.ds-pagination__item:active {
+  transform: scale(0.86);
+}
+.ds-composer__send:not(:disabled):active { transform: scale(0.86); }
+.ds-composer__model:active { transform: scale(0.94); }
+.ds-tab:active { transform: translateY(1px); }
+/* 链接型按钮不下沉 */
+.ds-btn--link:active { transform: none; }
+
+/* 按下时底色加深（原设计按下比 hover 更浅，这里纠正为更深，点击更有实感） */
+.ds-btn--secondary:active:not(:disabled) {
+  background: var(--bg-overlay-l4);
+  border-color: var(--border-neutral-l3);
+}
+.ds-btn--tertiary:active:not(:disabled),
+.ds-btn--ghost:active:not(:disabled) { background: var(--bg-overlay-l3); }
+.ds-btn--primary:active:not(:disabled) { background: var(--text-secondary); }
+.ds-btn--danger:active:not(:disabled),
+.ds-btn--danger-strong:active:not(:disabled) { filter: brightness(0.78); }
+.ds-btn--brand:active:not(:disabled) { filter: brightness(0.86); }
+.ds-activityrail__btn:active,
+.ds-composer__icon-btn:active,
+.ds-dialog__close:active { background: var(--bg-overlay-l3); }
+.ds-menu__item:active,
+.ds-navlist__item:active,
+.ds-filetree__row:active { background: var(--bg-overlay-l3); }
+
+/* 开关 / 勾选：按下时轻微回缩 */
+.ds-switch:active,
+.ds-check:active,
+.ds-radio:active { transform: scale(0.94); }
+
+/* ── 3. 统一键盘焦点环（可访问性） ── */
+.ds-btn:focus-visible,
+.ds-menu__item:focus-visible,
+.ds-navlist__item:focus-visible,
+.ds-activityrail__btn:focus-visible,
+.ds-composer__icon-btn:focus-visible,
+.ds-composer__send:focus-visible,
+.ds-dialog__close:focus-visible,
+.ds-tab:focus-visible,
+.ds-pill:focus-visible {
+  outline: 2px solid var(--border-brand);
+  outline-offset: 2px;
+}
+.ds-input:focus-within,
+.ds-select:focus,
+.ds-textarea:focus {
+  box-shadow: 0 0 0 3px var(--bg-brand-popup);
+}
+
+/* ── 4. 过场动画：弹窗 / 抽屉 / 遮罩 ── */
+@keyframes ds-pop-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes ds-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes ds-rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.ds-dialog { animation: ds-pop-in var(--t-enter) backwards; }
+.ds-backdrop { animation: ds-fade-in var(--transition-base) backwards; }
+
+/* ── 5. 列表进场：子项依次淡入上浮（轻微错峰）
+       fill-mode 用 backwards：延迟期间隐藏，动画结束回到自然状态，
+       避免 forwards 常驻 transform 覆盖 hover 的位移效果 ── */
+.ds-stagger > * { animation: ds-rise-in var(--t-enter) backwards; }
+.ds-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.ds-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.ds-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.ds-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.ds-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.ds-stagger > *:nth-child(6) { animation-delay: 200ms; }
+.ds-stagger > *:nth-child(n+7) { animation-delay: 240ms; }
+
+/* ── 6. 细节修正：让新圆角在既有组件上更协调 ── */
+.ds-btn--sm { border-radius: var(--radius-6); }
+.ds-btn--lg { border-radius: var(--radius-6); }
+/* 徽标：固定单行、不参与收缩，避免窄容器里文字被挤成两行 */
+.ds-tag {
+  border-radius: var(--radius-full);
+  padding: 0 var(--spacer-8);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ds-dialog { box-shadow: var(--shadow-xl); }
+.ds-input, .ds-select, .ds-textarea { transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast); }
+.ds-card { transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base); }
+
+/* ── 7. 尊重系统"减少动态效果"偏好 ── */
+@media (prefers-reduced-motion: reduce) {
+  .ds-dialog,
+  .ds-backdrop,
+  .ds-stagger > * {
+    animation: none !important;
+  }
+  .ds-btn, .ds-menu__item, .ds-navlist__item, .ds-activityrail__btn,
+  .ds-composer__icon-btn, .ds-composer__send, .ds-tab, .ds-dialog__close,
+  .ds-settingrow__btn, .ds-settingrow__select, .ds-pagehead__btn {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── 8. 路由过场：离开轻淡出、进入上浮淡入，避免页面硬切
+        总时长约 0.3s，只做透明度 + 极小位移，不会让人觉得卡 ── */
+.route-leave-active {
+  transition: opacity 0.1s ease-in, transform 0.1s ease-in;
+  pointer-events: none;
+}
+.route-enter-active {
+  transition: opacity 0.22s var(--ease-out-soft), transform 0.22s var(--ease-out-soft);
+}
+.route-leave-to { opacity: 0; transform: translateY(-6px); }
+.route-enter-from { opacity: 0; transform: translateY(10px); }
+@media (prefers-reduced-motion: reduce) {
+  .route-leave-active,
+  .route-enter-active { transition: none !important; }
+}
 </style>
 
 <style scoped>
@@ -1378,8 +1756,14 @@ body, html {
   z-index: 100; transform: translateX(-100%);
   transition: transform var(--transition-slow);
   display: flex; flex-direction: column;
+  /* 视觉打磨：抽屉右侧圆角，与整体柔和风格统一 */
+  border-radius: 0 var(--radius-16) var(--radius-16) 0;
+  overflow: hidden;
 }
 .sidebar-global.open { transform: translateX(0); }
+@media (max-width: 480px) {
+  .sidebar-global { width: 88vw; }
+}
 
 .sidebar-header {
   height: 56px; padding: 0 16px; border-bottom: 1px solid var(--border-neutral-l1);
@@ -1387,34 +1771,54 @@ body, html {
   flex-shrink: 0;
 }
 .sidebar-header h2 { margin: 0; font-size: var(--heading-xs-font-size, 13px); font-weight: 600; color: var(--text-default); }
-.close-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-muted); padding: 4px 8px; border-radius: 6px; }
+.close-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: none; line-height: 1; cursor: pointer;
+  color: var(--text-muted); padding: 6px 8px; border-radius: var(--radius-6);
+  transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--t-press);
+}
 .close-btn:hover { color: var(--text-default); background: var(--bg-overlay-l2); }
+.close-btn:active { transform: scale(0.86); }
 .back-btn-sm {
   background: none; border: none; color: var(--text-secondary); cursor: pointer;
-  font-size: 0.85rem; padding: 4px 8px; border-radius: 6px; display: flex; align-items: center; gap: 4px;
+  font-size: 0.85rem; padding: 6px 10px; border-radius: var(--radius-6);
+  display: flex; align-items: center; gap: 4px;
+  transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--t-press);
 }
 .back-btn-sm:hover { color: var(--text-brand); background: var(--bg-brand-popup); }
+.back-btn-sm:active { transform: scale(0.94); }
 
 .menu-list { display: flex; flex-direction: column; gap: 4px; }
 .menu-item {
   display: flex; align-items: center; width: 100%;
-  padding: 12px 14px; background: transparent;
-  border: none; border-radius: var(--radius-8);
-  cursor: pointer; transition: all var(--transition-fast);
+  padding: 13px 14px; background: transparent;
+  border: none; border-radius: var(--radius-10);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              transform var(--t-press), box-shadow var(--transition-base);
   color: var(--text-default); text-align: left; font-size: var(--body-base-font-size, 13px);
 }
 .menu-item:hover {
   background: var(--bg-brand-popup); color: var(--text-default);
   transform: translateX(3px);
+  box-shadow: 0 2px 10px -4px var(--primary-glow);
 }
-.menu-item .icon { margin-right: 14px; display: flex; align-items: center; color: var(--icon-secondary); }
+.menu-item:active { transform: translateX(3px) scale(0.975); }
+.menu-item .icon {
+  margin-right: 14px; display: flex; align-items: center; color: var(--icon-secondary);
+  transition: color var(--transition-fast), transform var(--t-press);
+}
+.menu-item:hover .icon { color: var(--text-brand); }
 .menu-item .text { flex: 1; }
-.menu-item .arrow { color: var(--text-tertiary); }
+.menu-item .arrow { color: var(--text-tertiary); transition: transform var(--t-enter), color var(--transition-fast); }
+.menu-item:hover .arrow { color: var(--text-brand); transform: translateX(2px); }
 
-.animate-slide-in { animation: slideInRight var(--transition-base); }
+/* 二级菜单面板：柔和的右侧滑入 */
+.animate-slide-in { animation: slideInRight var(--t-enter) backwards; }
 @keyframes slideInRight { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
 
 .sidebar-content { padding: 16px; overflow-y: auto; flex: 1; }
+.sidebar-content > * { animation: ds-rise-in var(--t-enter) backwards; }
 
 .settings-section { margin-bottom: 24px; }
 .settings-section h3 {
@@ -1424,7 +1828,7 @@ body, html {
 
 .theme-switch-wrapper {
   display: flex; align-items: center; gap: 12px; justify-content: center;
-  padding: 14px; background: var(--hover-bg); border-radius: var(--radius-sm);
+  padding: 14px; background: var(--hover-bg); border-radius: var(--radius-10);
   border: 1px solid var(--border-color);
 }
 .theme-switch { position: relative; display: inline-block; width: 48px; height: 26px; }
@@ -1462,31 +1866,55 @@ input:checked + .slider:before { transform: translateX(16px); }
 
 .save-btn {
   width: 100%; background: var(--bg-brand); color: var(--text-onbrand);
-  border: none; padding: 10px; border-radius: var(--radius-6);
+  border: none; padding: 11px; border-radius: var(--radius-10);
   font-weight: 600; font-size: var(--body-sm-font-size, 11px); cursor: pointer;
-  margin-top: 8px; transition: all var(--transition-fast);
+  margin-top: 8px;
+  transition: background-color var(--transition-fast), transform var(--t-press), box-shadow var(--transition-base);
+  box-shadow: 0 2px 12px -6px var(--primary-glow);
 }
 .save-btn:hover { background: var(--bg-brand-hover); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.save-btn:active { transform: translateY(0) scale(0.98); }
 
 .outline-btn {
   width: 100%; background: var(--bg-overlay-l2); border: 1px solid var(--border-neutral-l1);
-  color: var(--text-default); padding: 10px; border-radius: var(--radius-6);
+  color: var(--text-default); padding: 11px; border-radius: var(--radius-10);
   cursor: pointer; font-size: var(--body-sm-font-size, 11px); font-weight: 500;
-  transition: all var(--transition-fast);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+              color var(--transition-fast), transform var(--t-press);
 }
 .outline-btn:hover { background: var(--bg-overlay-l3); border-color: var(--border-neutral-l2); color: var(--text-default); }
+.outline-btn:active { transform: scale(0.98); background: var(--bg-overlay-l4); }
+.outline-btn[disabled] { opacity: .6; cursor: not-allowed; }
+
+/* 模型列表内的删除按钮：小图标 + 明确的悬停/按压反馈 */
+.model-remove-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; flex-shrink: 0;
+  padding: 0; border: 1px solid transparent; border-radius: var(--radius-6);
+  background: transparent; color: var(--status-error-default); cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+              color var(--transition-fast), transform var(--t-press);
+}
+.model-remove-btn:hover { background: var(--status-error-surface-l1); border-color: var(--status-error-surface-l2); }
+.model-remove-btn:active { transform: scale(0.86); background: var(--status-error-surface-l2); }
 .mt-2 { margin-top: 8px; }
 
 .modal-overlay {
   position: fixed; inset: 0; background: var(--special-bgtabsoverlay);
-  backdrop-filter: blur(2px); z-index: 200;
+  backdrop-filter: blur(3px); z-index: 200;
   display: flex; align-items: center; justify-content: center;
-  animation: fadeIn var(--transition-fast);
+  animation: fadeIn var(--transition-base);
 }
 .modal-content {
-  background: var(--bg-base-secondary); padding: 0; border-radius: var(--radius-4);
+  background: var(--bg-base-secondary); padding: 0; border-radius: var(--radius-16);
   width: 90%; max-height: 80vh; overflow-y: auto;
   box-shadow: var(--shadow-xl); border: 1px solid var(--border-neutral-l1);
+  animation: modalPop var(--t-enter) backwards;
+}
+@keyframes modalPop {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .modal-content h3 { margin: 0; font-size: var(--heading-xs-font-size, 13px); font-weight: 600; padding: 16px 24px; border-bottom: 1px solid var(--border-neutral-l1); }
 .modal-content .key-group { padding: 16px 24px; }
@@ -1495,20 +1923,21 @@ input:checked + .slider:before { transform: translateX(16px); }
 
 .sub-tab-bar { display: flex; gap: 4px; flex-wrap: wrap; }
 .sub-tab-btn {
-  padding: 7px 14px; font-size: var(--body-sm-font-size, 11px); font-weight: 500;
-  border: 1px solid transparent; border-radius: var(--radius-6);
+  padding: 8px 14px; font-size: var(--body-sm-font-size, 11px); font-weight: 500;
+  border: 1px solid transparent; border-radius: var(--radius-full);
   background: transparent; cursor: pointer; color: var(--text-tertiary);
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--t-press);
 }
 .sub-tab-btn.active { background: var(--bg-brand); color: var(--text-onbrand); border-color: var(--border-brand); }
 .sub-tab-btn:hover:not(.active) { background: var(--bg-overlay-l2); color: var(--text-default); }
+.sub-tab-btn:active { transform: scale(0.95); }
 
 .edit-input {
   width: 100%; padding: 9px 12px;
-  border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color); border-radius: var(--radius-4);
   background: var(--bg-color); color: var(--text-color);
   font-size: 0.84rem; font-family: inherit;
-  transition: border-color var(--transition-fast); resize: vertical;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast); resize: vertical;
 }
 .edit-input:focus {
   outline: none; border-color: var(--primary-color);
@@ -1516,26 +1945,102 @@ input:checked + .slider:before { transform: translateX(16px); }
 }
 
 .mini-select {
-  padding: 7px 10px; border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm); background: var(--bg-color);
+  padding: 8px 10px; border: 1px solid var(--border-color);
+  border-radius: var(--radius-4); background: var(--bg-color);
   color: var(--text-color); font-size: 0.8rem; cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .add-item-btn {
-  width: 100%; padding: 9px; border: 1.5px dashed var(--border-color);
+  width: 100%; padding: 10px; border: 1.5px dashed var(--border-color);
   background: transparent; color: var(--text-muted);
-  border-radius: var(--radius-sm); cursor: pointer;
+  border-radius: var(--radius-10); cursor: pointer;
   font-size: 0.82rem; margin-top: 8px; font-weight: 500;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast), transform var(--t-press);
 }
 .add-item-btn:hover { color: var(--primary-color); border-color: var(--primary-color); background: var(--primary-light); }
+.add-item-btn:active { transform: scale(0.98); }
 
 .icon-btn.sm {
-  display: inline-flex; align-items: center; padding: 3px 10px;
-  border: 1px solid var(--border-color); border-radius: 6px;
+  display: inline-flex; align-items: center; padding: 5px 10px;
+  border: 1px solid var(--border-color); border-radius: var(--radius-6);
   background: var(--bg-color); color: var(--text-secondary);
   cursor: pointer; font-size: 12px; font-weight: 500;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast), transform var(--t-press);
 }
 .icon-btn.sm:hover { background: var(--hover-bg); color: var(--text-color); border-color: var(--primary-color); }
+.icon-btn.sm:active { transform: scale(0.95); }
+
+/* ===== 云端同步：API 配置保险箱 ===== */
+.sync-card {
+  margin-top: var(--spacer-16);
+  padding: var(--spacer-12);
+  border: 1px solid var(--border-neutral-l1);
+  border-radius: var(--radius-10);
+  background: var(--bg-overlay-l1);
+  display: flex; flex-direction: column; gap: var(--spacer-8);
+}
+.sync-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacer-8); }
+.sync-card__title { display: inline-flex; align-items: center; gap: 6px; font-size: var(--body-base-font-size, 13px); font-weight: 600; color: var(--text-default); }
+.sync-card__title svg { color: var(--text-brand); }
+.sync-card__badge {
+  padding: 2px 8px; border-radius: var(--radius-full);
+  font-size: 10px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
+}
+.sync-card__badge.is-safe { color: var(--status-success-default); background: var(--bg-brand-popup); }
+.sync-card__badge.is-warn { color: var(--status-warning-default, #d97706); background: var(--status-warning-surface-l1, rgba(217, 119, 6, 0.12)); }
+.sync-card__desc { margin: 0; font-size: 11px; line-height: 1.6; color: var(--text-tertiary); }
+
+.sync-card__field { position: relative; display: flex; align-items: center; }
+.sync-card__field input {
+  width: 100%; height: 34px; padding: 0 34px 0 10px;
+  border: 1px solid var(--border-neutral-l2);
+  border-radius: var(--radius-6);
+  background: var(--bg-base-secondary); color: var(--text-default);
+  font-size: 12px; box-sizing: border-box;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.sync-card__field input:focus {
+  outline: none; border-color: var(--border-brand);
+  box-shadow: 0 0 0 3px var(--bg-brand-popup);
+}
+.sync-card__eye {
+  position: absolute; right: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border: none; border-radius: var(--radius-4);
+  background: transparent; color: var(--icon-secondary, var(--text-tertiary)); cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--t-press);
+}
+.sync-card__eye:hover { color: var(--text-default); background: var(--bg-overlay-l2); }
+.sync-card__eye:active { transform: scale(0.88); }
+
+.sync-card__actions { display: flex; flex-wrap: wrap; gap: var(--spacer-6); }
+.sync-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  flex: 1; min-width: 104px; height: 32px; padding: 0 10px;
+  border: 1px solid var(--border-neutral-l2); border-radius: var(--radius-6);
+  background: var(--bg-base-secondary); color: var(--text-secondary);
+  font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast), transform var(--t-press), opacity var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+.sync-btn:hover:not(:disabled) { background: var(--bg-overlay-l2); color: var(--text-default); border-color: var(--border-neutral-l2); }
+.sync-btn:active:not(:disabled) { transform: scale(0.96); }
+.sync-btn:disabled { opacity: .55; cursor: not-allowed; }
+.sync-btn--primary { background: var(--bg-brand); color: var(--text-onbrand); border-color: var(--border-brand); }
+.sync-btn--primary:hover:not(:disabled) { background: var(--bg-brand); color: var(--text-onbrand); opacity: .9; }
+.sync-btn--ghost { flex: 0 0 auto; min-width: 0; background: transparent; border-color: transparent; color: var(--text-tertiary); }
+.sync-btn--ghost:hover:not(:disabled) { background: var(--bg-overlay-l2); color: var(--text-default); }
+
+.sync-card__status { margin: 0; font-size: 11px; line-height: 1.6; }
+.sync-card__status.is-info { color: var(--text-tertiary); }
+.sync-card__status.is-success { color: var(--status-success-default); }
+.sync-card__status.is-error { color: var(--status-error-default); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-btn, .sync-card__eye { transition: none !important; }
+}
 </style>

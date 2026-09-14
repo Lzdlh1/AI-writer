@@ -1,8 +1,8 @@
 <template>
   <main class="min-h-screen flex items-center justify-center px-4 py-10" style="min-height: 100vh; background: var(--bg-base-default);">
-    <div class="flex w-full flex-col" style="max-width: 360px; border-radius: var(--radius-10); border: 1px solid var(--border-neutral-l1); background: var(--bg-base-secondary); box-shadow: 0 16px 40px 0 var(--special-bgtabsoverlay); padding: 40px 32px;">
+    <div class="login-card flex w-full flex-col" style="max-width: 360px; border-radius: var(--radius-16); border: 1px solid var(--border-neutral-l1); background: var(--bg-base-secondary); box-shadow: 0 16px 40px 0 var(--special-bgtabsoverlay); padding: 40px 32px;">
 
-      <div class="flex flex-col items-center text-center" style="gap: 12px;">
+      <div class="flex flex-col items-center text-center" style="gap: 12px; margin-bottom: 24px;">
         <img src="/assets/icons/logo.svg" width="32" height="32" alt="">
         <h1 style="margin: 0; font-family: var(--font-family-heading); font-size: var(--heading-md-font-size, 20px); font-weight: 600; line-height: 28px; background: linear-gradient(135deg, var(--bg-brand) 0%, var(--status-success-hover, #5ed4ad) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;">走稿</h1>
         <p v-if="!hasAdmin" style="margin: 0; font-size: 12px; line-height: 16px; color: var(--text-secondary);">系统初始化：请设置管理员账号</p>
@@ -10,7 +10,7 @@
       </div>
 
       <!-- 服务器地址配置（App 版必填，网页版留空走同源） -->
-      <div style="display:flex;flex-direction:column;gap:6px;">
+      <div class="login-server" style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <label for="server-url" style="font-size:11px;font-weight:500;color:var(--text-secondary);">服务器地址</label>
           <span v-if="!serverUrl.trim()" style="font-size:10px;color:var(--status-warning-default);">{{ isNativeApp ? 'App 版必填' : '同源模式' }}</span>
@@ -18,11 +18,11 @@
           <span v-else-if="connected" style="font-size:10px;color:var(--status-success-default);">已连接 ✓</span>
           <span v-else style="font-size:10px;color:var(--status-error-default);">连接失败</span>
         </div>
-        <div class="ds-input" style="height:36px;border-radius:var(--radius-6);">
+        <div class="ds-input" style="height:38px;border-radius:var(--radius-10);">
           <input id="server-url" type="text" v-model="serverUrl" placeholder="http://你的服务器IP:5173" @input="saveServerUrlSilent" @keyup.enter="saveServerUrl">
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
-          <button type="button" class="ds-btn ds-btn--sm ds-btn--secondary" style="height:26px;flex-shrink:0;" @click="saveServerUrl">保存并检测</button>
+          <button type="button" class="ds-btn ds-btn--sm ds-btn--secondary" style="height:26px;flex-shrink:0;border-radius:var(--radius-full);" @click="saveServerUrl">保存并检测</button>
           <p v-if="serverError" style="margin:0;font-size:10px;line-height:14px;color:var(--status-error-default);">{{ serverError }}</p>
           <p v-else style="margin:0;font-size:10px;line-height:14px;color:var(--text-tertiary);">App 需填写你自己的服务器地址；网页版留空。</p>
         </div>
@@ -31,14 +31,14 @@
       <form @submit.prevent="handleLogin" class="flex flex-col" style="gap: 20px;" novalidate>
         <div class="flex flex-col" style="gap: 6px;">
           <label for="login-account" style="font-size: 13px; font-weight: 500; line-height: 20px; color: var(--text-default);">账号</label>
-          <div class="ds-input focus-within:shadow-[0_0_0_3px_var(--bg-brand-popup)]" style="height: 36px; border-radius: var(--radius-6);">
+          <div class="ds-input" style="height: 38px; border-radius: var(--radius-10);">
             <input id="login-account" type="text" v-model="username" autocomplete="username" placeholder="请输入账号">
           </div>
         </div>
 
         <div class="flex flex-col" style="gap: 6px;">
           <label for="login-password" style="font-size: 13px; font-weight: 500; line-height: 20px; color: var(--text-default);">密码</label>
-          <div class="ds-input focus-within:shadow-[0_0_0_3px_var(--bg-brand-popup)]" style="height: 36px; border-radius: var(--radius-6);">
+          <div class="ds-input" style="height: 38px; border-radius: var(--radius-10);">
             <span class="ds-input__icon"><img src="/assets/icons/lock.svg" width="14" height="14" alt="" class="icon"></span>
             <input id="login-password" :type="showPwd ? 'text' : 'password'" v-model="password" autocomplete="current-password" placeholder="请输入密码">
             <button type="button" @click="showPwd = !showPwd" :aria-label="showPwd ? '隐藏密码' : '显示密码'" class="flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0" style="color: var(--icon-secondary);">
@@ -49,7 +49,7 @@
 
         <p v-if="errorMsg" style="margin: 0; font-size: 10px; line-height: 14px; color: var(--status-error-default);">{{ errorMsg }}</p>
 
-        <button type="submit" class="ds-btn ds-btn--brand w-full transition-transform duration-150 hover:-translate-y-px hover:shadow-[0_8px_24px_0_var(--special-bgtabsoverlay)]" style="height: 36px; border-radius: var(--radius-6); border: none; background: linear-gradient(135deg, var(--bg-brand) 0%, var(--status-success-hover, #5ed4ad) 100%); color: var(--text-onbrand);" :disabled="loading">
+        <button type="submit" class="login-submit ds-btn ds-btn--brand w-full" style="height: 40px; border-radius: var(--radius-10); border: none; background: linear-gradient(135deg, var(--bg-brand) 0%, var(--status-success-hover, #5ed4ad) 100%); color: var(--text-onbrand);" :disabled="loading">
           <span>{{ loading ? '处理中...' : (hasAdmin ? '登录' : '创建并登录') }}</span>
         </button>
       </form>
@@ -151,4 +151,37 @@ const handleLogin = async () => {
 </script>
 
 <style scoped>
+/* 登录卡片：柔和的入场 + 大圆角 */
+.login-card {
+  animation: login-in var(--t-enter) backwards;
+  transition: box-shadow var(--transition-base);
+}
+@keyframes login-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 服务器地址区块：与下方表单拉开层次 */
+.login-server {
+  padding: var(--spacer-12);
+  border: 1px solid var(--border-neutral-l1);
+  border-radius: var(--radius-12);
+  background: var(--bg-overlay-l1);
+}
+
+/* 主按钮：按压回弹 */
+.login-submit {
+  transition: transform var(--t-press), box-shadow var(--transition-base), filter var(--transition-fast);
+  box-shadow: 0 6px 20px -10px var(--primary-glow);
+}
+.login-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px -10px var(--primary-glow);
+  filter: brightness(1.03);
+}
+.login-submit:active:not(:disabled) { transform: translateY(0) scale(0.985); }
+
+@media (prefers-reduced-motion: reduce) {
+  .login-card { animation: none; }
+}
 </style>

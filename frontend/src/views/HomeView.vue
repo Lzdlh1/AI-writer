@@ -38,7 +38,7 @@
         </div>
 
         <!-- 书籍列表 -->
-        <div v-else class="book-grid">
+        <div v-else class="book-grid ds-stagger">
 
           <article v-for="book in books" :key="book.id"
             class="group ds-card relative flex flex-col overflow-hidden cursor-pointer transition-all duration-200 hover:-translate-y-1.5 hover:shadow-[0_16px_40px_rgba(0,0,0,0.35)] hover:[border-color:var(--border-brand)]"
@@ -216,4 +216,26 @@ onMounted(() => {
 @media (min-width: 1200px) {
   .book-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* ── 视觉打磨：书籍卡片更柔和的大圆角 + 按压反馈 ── */
+.book-grid > article.ds-card {
+  border-radius: var(--radius-12);
+  transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
+}
+.book-grid > article.ds-card:active {
+  transform: translateY(-2px) scale(0.975);
+  border-color: var(--border-brand);
+}
+.book-cover {
+  position: relative;
+  overflow: hidden;
+}
+.book-cover::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.06), transparent 70%);
+  pointer-events: none;
+}
+/* 卡片右上角删除按钮：更圆润的反馈 */
+.book-grid > article.ds-card button { border-radius: var(--radius-full) !important; }
 </style>

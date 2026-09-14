@@ -81,7 +81,7 @@
 
         <!-- 输入区 -->
         <div class="ws-composer-wrap">
-          <div class="ds-composer" style="max-width:none;background:var(--bg-base-secondary);border-color:var(--border-neutral-l1)">
+          <div class="ds-composer ws-composer">
             <textarea
               ref="inputTextareaRef"
               class="ds-composer__input"
@@ -151,10 +151,11 @@
 
             <!-- 章节列表 -->
             <template v-else>
-              <div class="flex items-center justify-between">
-                <span class="text-xs" style="color:var(--text-tertiary)">共 {{ chapters.length }} 章</span>
-                <button class="ds-btn ds-btn--sm ds-btn--secondary" @click="exportBookTxt" :disabled="isExportingBook">
-                  <img src="/assets/icons/download.svg" width="14" height="14" alt="" class="icon"><span>{{ isExportingBook ? '导出中...' : '导出TXT' }}</span>
+              <div class="ws-list-head">
+                <span class="ws-list-head__count">共 {{ chapters.length }} 章</span>
+                <button type="button" class="ws-ghost-btn" :disabled="isExportingBook" @click="exportBookTxt">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><line x1="3" y1="21" x2="21" y2="21"/></svg>
+                  <span>{{ isExportingBook ? '导出中…' : '导出 TXT' }}</span>
                 </button>
               </div>
               <div class="flex flex-col" style="gap:var(--spacer-6)">
@@ -180,9 +181,21 @@
                     </button>
                   </div>
                 </div>
-                <div v-if="chapters.length === 0" class="text-xs" style="color:var(--text-tertiary);padding:8px 0;">暂无章节</div>
+
+                <!-- 空状态：虚线卡片，明确引导下一步动作 -->
+                <div v-if="chapters.length === 0" class="ws-empty">
+                  <span class="ws-empty__icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                  </span>
+                  <p class="ws-empty__title">暂无章节</p>
+                  <p class="ws-empty__hint">点击下方按钮创建第一章</p>
+                </div>
               </div>
-              <button class="ds-btn ds-btn--secondary" @click="addChapter"><img src="/assets/icons/plus.svg" width="14" height="14" alt="" class="icon"><span>新增空章节</span></button>
+
+              <button type="button" class="ws-add-btn" @click="addChapter">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>新增空章节</span>
+              </button>
             </template>
           </section>
 
@@ -349,18 +362,15 @@
               <div
                 v-for="group in providerModelGroups"
                 :key="group.id"
-                class="flex flex-col gap-2 p-3 rounded-lg border cursor-pointer"
-                :style="bookParams.provider === group.id ? 'border-color:var(--border-brand);background:var(--bg-brand-popup)' : 'border-color:var(--border-neutral-l1);background:var(--bg-overlay-l1)'"
+                class="ws-provider-card"
+                :class="{ 'is-active': bookParams.provider === group.id }"
                 @click="selectProvider(group.id)"
               >
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-medium truncate" style="color:var(--text-default)">{{ group.label }}</span>
-                  <span v-if="!hasKeyForProvider(group.id)" class="ds-tag ds-tag--warning">未连接</span>
-                  <span v-else class="ds-tag ds-tag--success">已连接</span>
+                <div class="ws-provider-card__top">
+                  <span class="ws-provider-card__name" :title="group.label">{{ group.label }}</span>
+                  <svg v-if="bookParams.provider === group.id" class="ws-provider-card__check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                 </div>
-                <span class="flex items-center gap-1 text-[11px]" :style="bookParams.provider === group.id ? 'color:var(--text-brand)' : 'color:var(--text-tertiary)'">
-                  <img v-if="bookParams.provider === group.id" src="/assets/icons/check.svg" width="12" height="12" alt="" class="icon">使用中
-                </span>
+                <span class="ds-tag" :class="hasKeyForProvider(group.id) ? 'ds-tag--success' : 'ds-tag--warning'">{{ hasKeyForProvider(group.id) ? '已连接' : '未连接' }}</span>
               </div>
             </div>
 
@@ -568,7 +578,7 @@
             <div class="flex flex-col ws-discuss-chat" style="flex:1;min-height:0;gap:var(--spacer-8)">
               <div ref="discussScrollRef" class="flex flex-col ws-discuss-scroll" style="gap:var(--spacer-8);flex:1;min-height:0;overflow-y:auto;">
                 <div v-if="discussMessages.length === 0" class="flex flex-col gap-1 p-3 rounded-lg" style="background:var(--bg-overlay-l1)">
-                  <p class="text-xs" style="color:var(--text-secondary)">💡 开始讨论你的故事吧！例如：主角接下来应该去哪里？</p>
+                  <p class="text-xs" style="color:var(--text-secondary)">开始讨论你的故事吧！例如：主角接下来应该去哪里？</p>
                 </div>
                 <div v-for="(msg, index) in discussMessages" :key="index" class="discuss-message flex flex-col gap-2 p-3 rounded-lg" :class="msg.role === 'ai' ? 'ai' : 'user'" style="background:var(--bg-overlay-l1)">
                   <span class="text-[11px]" :style="msg.role === 'ai' ? 'color:var(--text-brand)' : 'color:var(--text-secondary)'">{{ msg.role === 'ai' ? '写作 AI' : '作者' }}</span>
@@ -654,12 +664,15 @@
                 <div
                   v-for="group in providerModelGroups"
                   :key="'rec-'+group.id"
-                  class="flex flex-col gap-2 p-3 rounded-lg border cursor-pointer"
-                  :style="bookParams.recorderProvider === group.id ? 'border-color:var(--border-brand);background:var(--bg-brand-popup)' : 'border-color:var(--border-neutral-l1);background:var(--bg-overlay-l1)'"
+                  class="ws-provider-card"
+                  :class="{ 'is-active': bookParams.recorderProvider === group.id }"
                   @click="bookParams.recorderProvider = (group.id as any); saveBookParams()"
                 >
-                  <span class="text-xs font-medium truncate" style="color:var(--text-default)">{{ group.label }}</span>
-                  <span v-if="!hasKeyForProvider(group.id)" class="ds-tag ds-tag--warning self-start">未配置</span>
+                  <div class="ws-provider-card__top">
+                    <span class="ws-provider-card__name" :title="group.label">{{ group.label }}</span>
+                    <svg v-if="bookParams.recorderProvider === group.id" class="ws-provider-card__check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  </div>
+                  <span class="ds-tag" :class="hasKeyForProvider(group.id) ? 'ds-tag--success' : 'ds-tag--warning'">{{ hasKeyForProvider(group.id) ? '已连接' : '未连接' }}</span>
                 </div>
               </div>
             </div>
@@ -933,18 +946,17 @@
                   <span class="text-xs font-medium" style="color:var(--text-default)">启用</span>
                   <label class="ds-switch"><input type="checkbox" v-model="editingEntry.is_active"><span class="ds-switch__thumb"></span></label>
                 </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-medium" style="color:var(--text-default)">优先级</span>
-                  <div class="ds-input num" style="max-width:90px"><input v-model.number="editingEntry.priority" type="number" min="0" max="100"></div>
-                </div>
-              </div>
-              <div class="flex flex-col gap-2" style="flex:1">
                 <span class="text-xs font-medium" style="color:var(--text-default)">加载策略</span>
                 <select class="ds-select" v-model="editingEntry.load_type">
                   <option value="auto">关键字触发 (Auto)</option>
                   <option value="always">全局常驻 (Always)</option>
                   <option value="periodic">轮询加载 (Periodic)</option>
                 </select>
+              </div>
+              <div class="flex flex-col gap-2" style="flex:1">
+                <span class="text-xs font-medium" style="color:var(--text-default)">优先级</span>
+                <div class="ds-input num" style="max-width:110px"><input v-model.number="editingEntry.priority" type="number" min="0" max="100"></div>
+                <span class="text-[11px]" style="color:var(--text-tertiary);line-height:1.5">数字越小越优先喂给 AI</span>
               </div>
             </div>
             <div v-if="editingEntry.load_type === 'auto'" class="flex flex-col gap-2">
@@ -956,8 +968,57 @@
               <div class="ds-input num" style="max-width:90px"><input v-model.number="editingEntry.load_frequency" type="number"></div>
             </div>
             <div class="flex flex-col gap-2">
-              <span class="text-xs font-medium" style="color:var(--text-default)">详细设定内容</span>
-              <textarea v-model="editingEntry.content" rows="6" class="ds-textarea" style="min-height:132px" placeholder="输入该设定的详细描述，AI将严格遵守..."></textarea>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-medium" style="color:var(--text-default)">详细设定内容</span>
+                <span class="text-[11px]" style="color:var(--text-tertiary)">共 {{ editingEntry.records.length }} 条记录</span>
+              </div>
+              <div class="wb-table">
+                <button type="button" class="wb-add-row" @click="addEntryRecord">
+                  <img src="/assets/icons/plus.svg" width="13" height="13" alt="" class="icon"><span>新增一条详情记录</span>
+                </button>
+                <div
+                  v-for="(rec, idx) in editingEntry.records"
+                  :key="idx"
+                  class="wb-row"
+                  :class="{ 'is-open': openRecordIndex === idx }"
+                >
+                  <div class="wb-row__head" @click="toggleRecordEdit(idx)">
+                    <span class="wb-row__chapter" :class="{ 'is-empty': !rec.chapter_no }">{{ rec.chapter_no > 0 ? '第 ' + rec.chapter_no + ' 章' : '未记录' }}</span>
+                    <div class="wb-row__key">
+                      <span class="wb-row__key-text" :class="{ 'is-empty': !rec.keyword }">{{ rec.keyword || '未命名记录' }}</span>
+                      <span class="wb-row__meta">
+                        <button type="button" class="ds-btn ds-btn--sm ds-btn--icon ds-btn--tertiary" :title="openRecordIndex === idx ? '收起' : '展开编辑'" style="color:var(--icon-secondary)" @click.stop="toggleRecordEdit(idx)">
+                          <img src="/assets/icons/edit.svg" width="12" height="12" alt="" class="icon">
+                        </button>
+                        <button type="button" class="ds-btn ds-btn--sm ds-btn--icon ds-btn--tertiary" title="删除这条记录" style="color:var(--icon-secondary)" @click.stop="removeEntryRecord(idx)">
+                          <img src="/assets/icons/trash.svg" width="12" height="12" alt="" class="icon">
+                        </button>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="wb-row__body">
+                    <p v-if="openRecordIndex !== idx" class="wb-row__preview">{{ (rec.detail || '').trim() || '（暂无内容，点击展开编辑）' }}</p>
+                    <div v-else class="wb-record-edit">
+                      <div class="flex gap-2">
+                        <div class="flex flex-col gap-2" style="flex:0 0 104px">
+                          <span class="text-[11px]" style="color:var(--text-tertiary)">章节序号</span>
+                          <div class="ds-input num"><input v-model.number="rec.chapter_no" type="number" min="0" placeholder="0"></div>
+                        </div>
+                        <div class="flex flex-col gap-2" style="flex:1">
+                          <span class="text-[11px]" style="color:var(--text-tertiary)">关键词</span>
+                          <div class="ds-input"><input v-model="rec.keyword" placeholder="这条记录的小标题，如：修为突破"></div>
+                        </div>
+                      </div>
+                      <div class="flex flex-col gap-2">
+                        <span class="text-[11px]" style="color:var(--text-tertiary)">详情</span>
+                        <textarea v-model="rec.detail" rows="4" class="ds-textarea" placeholder="这条记录的详细内容，AI 将严格遵守..."></textarea>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div v-if="editingEntry.records.length === 0" class="wb-empty">暂无详情记录，点击上方 ＋ 添加</div>
+              </div>
+              <span class="text-[11px]" style="color:var(--text-tertiary);line-height:1.5">记录官每次更新会自动新增一条记录并写入章节序号，AI 可按"章节 + 关键词"检索，避免重复更新。</span>
             </div>
             <div class="flex flex-col gap-2">
               <span class="text-xs font-medium" style="color:var(--text-default)">插画 / 配图</span>
@@ -1335,6 +1396,16 @@ type BookParams = {
   discussProvider: 'deepseek' | 'qwen' | 'openai' | 'anthropic' | 'custom'
 }
 
+/** 世界书条目下的一条详情记录：记录官每次更新写入一组，用户也可手工添加 */
+type LoreRecord = {
+  /** 这条记录写于第几章（0 = 未记录） */
+  chapter_no: number
+  /** 这条记录的小标题，初始由记录官录入，用户可改 */
+  keyword: string
+  /** 这条记录的详情正文 */
+  detail: string
+}
+
 type WorldbookEntry = {
   id?: number
   book_id: number
@@ -1347,7 +1418,14 @@ type WorldbookEntry = {
   load_frequency: number
   extra_keys: string
   is_active: boolean
+  /** 当前内容所属章节序号（取所有记录里最大的章节号，供 AI 注入时做目录头） */
+  chapter_no: number
+  /** 结构化详情记录（倒品表格的数据源）；老数据没有该字段时为 null，需回退用 content */
+  records?: LoreRecord[] | null
 }
+
+/** 编辑弹窗里使用的条目：records 一定存在 */
+type EditableEntry = Omit<WorldbookEntry, 'records'> & { records: LoreRecord[] }
 
 type GlobalPreset = {
   id?: number
@@ -1379,28 +1457,21 @@ type BookSettingsResponse = {
 type SidebarTab = 'chapters' | 'summary' | 'lorebook' | 'chars' | 'maps' | 'params' | 'persona' | 'mod' | 'recorder' | 'discuss' | 'skills'
 type ChapterSubTab = 'list' | 'plot' | 'start'
 
-const PROVIDER_EMOJI: Record<string, string> = {
-  deepseek: '🔵',
-  qwen: '🟠',
-  openai: '🟢',
-  anthropic: '🟣',
-}
-
 const providerModelGroups = computed(() => {
   try {
     const data = JSON.parse(localStorage.getItem('ai_keys') || '{}')
     const providers: any[] = data.providers || []
     if (providers.length === 0) {
       return [
-        { id: 'deepseek', label: '🔵 DeepSeek', models: [{ name: 'V3', value: 'deepseek-chat' }, { name: 'R1 思考', value: 'deepseek-reasoner' }] },
-        { id: 'qwen', label: '🟠 通义千问', models: [{ name: 'Max', value: 'qwen-max-latest' }, { name: 'Plus', value: 'qwen-plus-latest' }, { name: 'Long', value: 'qwen-long' }, { name: 'Turbo', value: 'qwen-turbo-latest' }] },
-        { id: 'openai', label: '🟢 OpenAI', models: [{ name: '4o', value: 'gpt-4o' }, { name: '4o mini', value: 'gpt-4o-mini' }, { name: 'o3-mini', value: 'o3-mini' }] },
-        { id: 'anthropic', label: '🟣 Claude', models: [{ name: '3.7 Sonnet', value: 'claude-3-7-sonnet-latest' }, { name: '3.5 Haiku', value: 'claude-3-5-haiku-latest' }] },
+        { id: 'deepseek', label: 'DeepSeek', models: [{ name: 'V3', value: 'deepseek-chat' }, { name: 'R1 思考', value: 'deepseek-reasoner' }] },
+        { id: 'qwen', label: '通义千问', models: [{ name: 'Max', value: 'qwen-max-latest' }, { name: 'Plus', value: 'qwen-plus-latest' }, { name: 'Long', value: 'qwen-long' }, { name: 'Turbo', value: 'qwen-turbo-latest' }] },
+        { id: 'openai', label: 'OpenAI', models: [{ name: '4o', value: 'gpt-4o' }, { name: '4o mini', value: 'gpt-4o-mini' }, { name: 'o3-mini', value: 'o3-mini' }] },
+        { id: 'anthropic', label: 'Claude', models: [{ name: '3.7 Sonnet', value: 'claude-3-7-sonnet-latest' }, { name: '3.5 Haiku', value: 'claude-3-5-haiku-latest' }] },
       ]
     }
     return providers.map((p: any) => ({
       id: p.id,
-      label: (PROVIDER_EMOJI[p.id] || '⚙️') + ' ' + p.label,
+      label: p.label,
       models: p.models || []
     }))
   } catch {
@@ -1440,7 +1511,7 @@ const DEFAULT_PARAMS: BookParams = {
   charDetailMaxTokens: 200,
   charUpdateCompressMode: 'none',
   charUpdateCompressInterval: 5,
-  charUpdateTemplate: '你是一个小说角色状态提取器。请阅读最新章节正文，并在给定的角色名单中，找出本章出场或状态发生重大改变的角色，并用一句话总结他们目前最新的状况。\n\n【给定角色名单】\n{{NAMES}}\n\n【最新章节正文】\n{{CONTENT}}\n\n要求：\n1. 如果某个角色本章没有出场，或者状态没有值得记录的重大变化，不要提及他。\n2. 严格按以下格式输出（每行一个角色，用冒号分隔）：\n角色A：本章突破到了金丹期，获得了一把飞剑。\n角色B：重伤昏迷，被主角救下。',
+  charUpdateTemplate: '你是一个小说角色状态提取器。请阅读最新章节正文，并在给定的角色名单中，找出本章出场或状态发生重大改变的角色，并用一句话总结他们目前最新的状况。\n\n【给定角色名单】\n{{NAMES}}\n\n【最新章节正文】\n{{CONTENT}}\n\n要求：\n1. 如果某个角色本章没有出场，或者状态没有值得记录的重大变化，不要提及他。\n2. 严格按以下格式输出（每行一个角色，用冒号分隔，冒号后先写 8 字以内的状态关键词，再用"｜"连接详情）：\n角色A：修为突破｜本章突破到了金丹期，获得了一把飞剑。\n角色B：重伤昏迷｜被主角救下，目前昏迷不醒。',
   charUpdateMaxTokens: 1200,
   recorderAutoSnapshot: true,
   refinedGlobalSummary: '',
@@ -1456,7 +1527,7 @@ const DEFAULT_PARAMS: BookParams = {
   mapDetailMaxTokens: 300,
   mapUpdateCompressMode: 'none',
   mapUpdateCompressInterval: 5,
-  mapUpdateTemplate: '你是一个小说地图状态提取器。请阅读最新章节正文，并在给定的地点名单中，找出本章出现或状态发生重大改变的地点，并用一句话总结它们目前最新的状况。\n\n【给定地点名单】\n{{NAMES}}\n\n【最新章节正文】\n{{CONTENT}}\n\n要求：\n1. 如果某个地点本章没有出现，或者状态没有值得记录的重大变化，不要提及它。\n2. 严格按以下格式输出（每行一个地点，用冒号分隔）：\n地点A：本章护宗大阵被攻破，建筑损毁严重。\n地点B：被主角发现了一个隐藏的地下秘境入口。',
+  mapUpdateTemplate: '你是一个小说地图状态提取器。请阅读最新章节正文，并在给定的地点名单中，找出本章出现或状态发生重大改变的地点，并用一句话总结它们目前最新的状况。\n\n【给定地点名单】\n{{NAMES}}\n\n【最新章节正文】\n{{CONTENT}}\n\n要求：\n1. 如果某个地点本章没有出现，或者状态没有值得记录的重大变化，不要提及它。\n2. 严格按以下格式输出（每行一个地点，用冒号分隔，冒号后先写 8 字以内的状态关键词，再用"｜"连接详情）：\n地点A：阵法被破｜本章护宗大阵被攻破，建筑损毁严重。\n地点B：秘境入口｜被主角发现了一个隐藏的地下秘境入口。',
   mapUpdateMaxTokens: 1200,
   recorderAutoNewMap: true,
   recorderAutoUpdateMap: true,
@@ -1669,6 +1740,62 @@ const worldbookEntries = ref<WorldbookEntry[]>([])
 const globalPresets = ref<GlobalPreset[]>([])
 const currentChapterId = ref<number | null>(null)
 const expandedEntries = ref(new Set<number>())
+/** 记录官本轮写入世界书时对应的章节序号（1 起） */
+const recorderChapterNo = ref(0)
+
+/** 按章节顺序把章节 ID 换算成序号（1 起），用于世界书的"章节序号"列 */
+const resolveChapterNo = (chapId?: number | null) => {
+  const list = chapters.value
+  if (list.length === 0) return 0
+  const target = chapId ?? currentChapterId.value
+  const idx = list.findIndex((c) => c.id === target)
+  return idx >= 0 ? idx + 1 : list.length
+}
+
+/** 清洗记录数组：丢掉完全空白的一条 */
+const cleanRecords = (records?: LoreRecord[] | null): LoreRecord[] =>
+  (records || [])
+    .filter((r) => r && ((r.detail || '').trim() !== '' || (r.keyword || '').trim() !== '' || Number(r.chapter_no) > 0))
+    .map((r) => ({
+      chapter_no: Number(r.chapter_no) || 0,
+      keyword: (r.keyword || '').trim(),
+      detail: r.detail || '',
+    }))
+
+/** 把任意条目归一化成"详情记录"数组：老数据没有 records 时，把整段 content 作为第一条记录 */
+const normalizeRecords = (entry: Partial<WorldbookEntry>): LoreRecord[] => {
+  if (Array.isArray(entry.records)) return cleanRecords(entry.records)
+  const content = (entry.content || '').trim()
+  if (!content) return []
+  return [{ chapter_no: Number(entry.chapter_no) || 0, keyword: '', detail: content }]
+}
+
+/** 把"详情记录"渲染回纯文本 content（供 AI 注入 / 列表预览 / 导出使用） */
+const renderEntryContent = (records: LoreRecord[]): string =>
+  records
+    .filter((r) => (r.detail || '').trim() !== '' || (r.keyword || '').trim() !== '')
+    .map((r) => {
+      const parts: string[] = []
+      if (Number(r.chapter_no) > 0) parts.push(`第${r.chapter_no}章`)
+      if ((r.keyword || '').trim()) parts.push(r.keyword.trim())
+      return parts.length ? `【${parts.join(' · ')}】\n${r.detail}` : r.detail
+    })
+    .join('\n\n')
+
+/** 取所有记录里最大的章节序号，作为条目级"内容更新至第几章" */
+const maxRecordChapter = (records: LoreRecord[]): number =>
+  records.reduce((max, r) => Math.max(max, Number(r.chapter_no) || 0), 0)
+
+/** 记录官输出格式为"关键词｜详情"，这里拆出关键词；没有分隔符时关键词留空 */
+const splitUpdateKeyword = (text: string): { keyword: string; detail: string } => {
+  const idx = text.indexOf('｜')
+  if (idx > 0 && idx <= 16) {
+    const keyword = text.slice(0, idx).trim()
+    const detail = text.slice(idx + 1).trim()
+    if (keyword && detail) return { keyword, detail }
+  }
+  return { keyword: '', detail: text.trim() }
+}
 
 const buildDefaultSystemMessage = (): ChatMessage => ({
   role: 'system',
@@ -1735,7 +1862,7 @@ const displayChapterTitle = (title: string, index: number) => {
   return `第${index + 1}章：${trimmed}`
 }
 
-const createEmptyEntry = (category = 'lore'): WorldbookEntry => ({
+const createEmptyEntry = (category = 'lore'): EditableEntry => ({
   id: 0,
   book_id: bookId,
   category,
@@ -1747,11 +1874,13 @@ const createEmptyEntry = (category = 'lore'): WorldbookEntry => ({
   load_frequency: 10,
   extra_keys: '',
   is_active: true,
+  chapter_no: 0,
+  records: [],
 })
 
 const createEntryPayload = (category = 'lore') => createEmptyEntry(category)
 
-const editingEntry = ref<WorldbookEntry>(createEmptyEntry())
+const editingEntry = ref<EditableEntry>(createEmptyEntry())
 
 let toastTimeout: number | null = null
 let persistChatTimer: number | null = null
@@ -1776,6 +1905,20 @@ const scrollChatToBottom = async (force = false) => {
   }
 }
 
+/**
+ * 把容器在"同一帧内"直接落到目标元素顶部，不产生可见的滚动过程。
+ * 之前用 scrollIntoView({behavior:'smooth'}) + 容器 scroll-behavior:smooth，
+ * 历史记录多时会先快速滚过整屏再定位，观感很晃眼；这里改为瞬时定位，
+ * 用户只会看到最终结果（同理，消息入场动画也改为纯淡入，不再位移）。
+ */
+const jumpContainerToElementTop = (container: HTMLElement, el: HTMLElement, gap = 8) => {
+  const prev = container.style.scrollBehavior
+  container.style.scrollBehavior = 'auto'
+  const delta = el.getBoundingClientRect().top - container.getBoundingClientRect().top
+  container.scrollTop = Math.max(0, container.scrollTop + delta - gap)
+  container.style.scrollBehavior = prev
+}
+
 const scrollToLatestAiMessageStart = async () => {
   await nextTick()
   const container = chatScrollRef.value
@@ -1783,7 +1926,7 @@ const scrollToLatestAiMessageStart = async () => {
   const aiMessages = container.querySelectorAll('.ws-message[data-role="ai"], .message[data-role="ai"]')
   const lastAiMessage = aiMessages[aiMessages.length - 1] as HTMLElement | undefined
   if (!lastAiMessage) return
-  lastAiMessage.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  jumpContainerToElementTop(container, lastAiMessage)
 }
 
 const handleChatScroll = () => {
@@ -2209,13 +2352,34 @@ const openEntryModal = (entry: Partial<WorldbookEntry>) => {
     ...createEmptyEntry(entry.category || 'lore'),
     ...entry,
     book_id: bookId,
+    records: normalizeRecords(entry),
   }
+  openRecordIndex.value = -1
   showEntryModal.value = true
 }
 
 const closeEntryModal = () => {
   showEntryModal.value = false
+  openRecordIndex.value = -1
   editingEntry.value = createEmptyEntry()
+}
+
+/** 弹窗里"详细设定内容"表格中当前展开编辑的那条记录，-1 表示全部收起 */
+const openRecordIndex = ref(-1)
+
+const toggleRecordEdit = (index: number) => {
+  openRecordIndex.value = openRecordIndex.value === index ? -1 : index
+}
+
+const addEntryRecord = () => {
+  editingEntry.value.records.push({ chapter_no: 0, keyword: '', detail: '' })
+  openRecordIndex.value = editingEntry.value.records.length - 1
+}
+
+const removeEntryRecord = (index: number) => {
+  editingEntry.value.records.splice(index, 1)
+  if (openRecordIndex.value === index) openRecordIndex.value = -1
+  else if (openRecordIndex.value > index) openRecordIndex.value -= 1
 }
 
 const openPresetModal = async (category: string) => {
@@ -2234,7 +2398,8 @@ const fetchPresets = async () => {
 }
 
 const saveToPreset = async (entry: WorldbookEntry) => {
-  if (!entry.keyword || !entry.content) {
+  const content = renderEntryContent(normalizeRecords(entry)).trim()
+  if (!entry.keyword || !content) {
     showToast('设定名称和内容不能为空')
     return
   }
@@ -2245,7 +2410,7 @@ const saveToPreset = async (entry: WorldbookEntry) => {
       body: JSON.stringify({
         category: entry.category,
         keyword: entry.keyword,
-        content: entry.content,
+        content,
         image: entry.image || '',
         priority: entry.priority,
         load_type: entry.load_type,
@@ -2779,6 +2944,8 @@ ${card.content}`
         load_frequency: 10,
         extra_keys: processedExtraKeys,
         is_active: true,
+        chapter_no: recorderChapterNo.value,
+        records: [{ chapter_no: recorderChapterNo.value, keyword: '初次登场', detail: processedContent }],
       }),
     })
 
@@ -2883,6 +3050,8 @@ const saveEditedChapter = async () => {
     closeChapterModal()
     await fetchChapters()
     currentChapterId.value = chapterId
+    // 记录本轮记录官对应的章节序号，写入世界书"章节序号"列
+    recorderChapterNo.value = resolveChapterNo(chapterId)
 
     if (extractMode) {
       if (bookParams.value.recorderEnabled) {
@@ -3818,7 +3987,8 @@ const scrollDiscussToLastAiMessage = () => {
     const aiMessages = container.querySelectorAll('.discuss-message.ai')
     const lastAiMsg = aiMessages[aiMessages.length - 1] as HTMLElement | undefined
     if (!lastAiMsg) return
-    lastAiMsg.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    // 与聊天区一致：瞬时定位到最后一条 AI 回复开头，不做可见的滚动过程
+    jumpContainerToElementTop(container, lastAiMsg)
   })
 }
 
@@ -3902,14 +4072,18 @@ const retryMessage = async (index: number) => {
 }
 
 const saveEntry = async () => {
+  const records = normalizeRecords(editingEntry.value)
+  const content = renderEntryContent(records).trim()
   const payload = {
     ...editingEntry.value,
     book_id: bookId,
     keyword: editingEntry.value.keyword.trim(),
-    content: editingEntry.value.content.trim(),
+    content,
+    records,
+    chapter_no: maxRecordChapter(records),
   }
 
-  if (!payload.keyword || !payload.content) {
+  if (!payload.keyword || !content) {
     showToast('设定名称和内容不能为空')
     return
   }
@@ -4059,11 +4233,16 @@ ${chapContent.slice(0, 10000)}
 
 要求：
 1. 如果某个角色本章没有出场，或者状态没有值得记录的重大变化，不要提及他。
-2. 严格按以下格式输出（每行一个角色，用冒号分隔）：
-角色A：本章突破到了金丹期，获得了一把飞剑。
-角色B：重伤昏迷，被主角救下。`
+2. 严格按以下格式输出（每行一个角色，用冒号分隔，冒号后先写 8 字以内的状态关键词，再用"｜"连接详情）：
+角色A：修为突破｜本章突破到了金丹期，获得了一把飞剑。
+角色B：重伤昏迷｜被主角救下，目前昏迷不醒。`
     }
     
+    // 老版本自定义模板没有"关键词｜详情"约定，这里补一句格式要求，保证记录官能录入关键词
+    if (!prompt.includes('｜')) {
+      prompt += '\n\n补充要求：每行冒号后请先写 8 字以内的状态关键词，再用"｜"连接一句话详情，例如「修为突破｜突破到了金丹期，获得一把飞剑」。'
+    }
+
     const updateText = await callAiApi(prompt, '你是一个提取并更新小说角色最新状态的辅助AI。', bookParams.value.charUpdateMaxTokens || 1200, forceModel)
     
     const lines = updateText.split('\n').filter((l: string) => l.includes('：') || l.includes(':'))
@@ -4099,64 +4278,49 @@ ${chapContent.slice(0, 10000)}
       }
       if (!newDetail) continue
 
-      let newContent = char.content
-      
-      const updateMatches = newContent.match(/【更新(\d+)】/g)
-      const compressMatches = newContent.match(/【记录已压缩至(\d+)】/g)
-      let nextUpdateNum = 1
-      let maxNum = 0
-      
-      if (compressMatches && compressMatches.length > 0) {
-        const lastMatch = compressMatches[compressMatches.length - 1]
-        const num = parseInt(lastMatch.replace(/\D/g, ''))
-        if (!isNaN(num) && num > maxNum) maxNum = num
-      }
-      
-      if (updateMatches && updateMatches.length > 0) {
-        const lastMatch = updateMatches[updateMatches.length - 1]
-        const num = parseInt(lastMatch.replace(/\D/g, ''))
-        if (!isNaN(num) && num > maxNum) maxNum = num
-      }
-      
-      if (maxNum > 0) {
-        nextUpdateNum = maxNum + 1
-      }
+      // 追加一条结构化记录：章节序号 + 关键词 + 详情
+      const records = normalizeRecords(char)
+      const parsed = splitUpdateKeyword(newDetail)
+      records.push({
+        chapter_no: recorderChapterNo.value,
+        keyword: parsed.keyword,
+        detail: parsed.detail,
+      })
 
-      newContent += `\n\n【更新${nextUpdateNum}】${newDetail}`
-      
       let shouldCompress = false
       if (compressMode === 'always') {
         shouldCompress = true
       } else if (compressMode === 'periodic') {
-        const updatesSinceLastCompress = nextUpdateNum - (compressMatches && compressMatches.length > 0 
-          ? parseInt((compressMatches[compressMatches.length - 1] || '').replace(/\D/g, '') || '0') 
-          : 0)
-        shouldCompress = updatesSinceLastCompress >= compressInterval
+        shouldCompress = records.length - 1 >= compressInterval
       }
 
-      console.log(`[记录官] 人物更新: mode=${compressMode}, interval=${compressInterval}, char=${char.keyword}, nextNum=${nextUpdateNum}, shouldCompress=${shouldCompress}`)
+      let newContent = renderEntryContent(records)
+
+      console.log(`[记录官] 人物更新: mode=${compressMode}, interval=${compressInterval}, char=${char.keyword}, 记录数=${records.length}, shouldCompress=${shouldCompress}`)
 
       if (shouldCompress) {
-        const compressPrompt = `你是一个世界观设定整理AI。请根据给定的【人物原始设定】以及后续的【一系列更新记录】，重新归纳一份最新的人物卡片详情。
+        const compressPrompt = `你是一个世界观设定整理AI。请根据给定的【人物已有设定与更新记录】，重新归纳一份最新的人物卡片详情。
 要求：
 1. 保持原有的基础设定（身份、外貌、性格等）。
 2. 将更新记录中的新状态、新关系、新物品等合理地融入到设定中，或者更新原有的状态。
 3. 删除过时或矛盾的信息。
 4. 语言要精炼，但务必完整保留每个角色的关键信息，不要截断。
 5. 直接输出整理后的人物卡片内容，不要输出任何额外的问候或解释。
-6. 不要在输出中包含任何【更新N】或【记录已压缩至N】标签，这些由系统自动添加。
+6. 不要输出任何小标题、标签或格式说明，只输出正文。
 
 【人物名称】
 ${char.keyword}
 
-【当前完整设定与更新记录】
+【人物已有设定与更新记录】
 ${newContent}
 `
         try {
           const compressTokens = Math.max(3000, (bookParams.value.charDetailMaxTokens || 200) * 8)
           const compressedContent = await callAiApi(compressPrompt, '你是一个专业的人物设定整理助手。', compressTokens, forceModel)
           if (compressedContent && compressedContent.trim().length > 10) {
-            newContent = compressedContent.trim() + `\n\n【记录已压缩至${nextUpdateNum}】`
+            records.length = 0
+            records.push({ chapter_no: recorderChapterNo.value, keyword: '整理后设定', detail: compressedContent.trim() })
+            newContent = renderEntryContent(records)
           }
         } catch (e) {
           console.error(`[记录官] 压缩人物 ${char.keyword} 失败，保留追加内容:`, e)
@@ -4166,7 +4330,7 @@ ${newContent}
       await fetch(`/api/books/${bookId}/worldbook`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...char, content: newContent }),
+        body: JSON.stringify({ ...char, content: newContent, records, chapter_no: maxRecordChapter(records) }),
       })
       updatedCount++
     }
@@ -4313,6 +4477,8 @@ ${card.content}`
         load_frequency: 10,
         extra_keys: processedExtraKeys,
         is_active: true,
+        chapter_no: recorderChapterNo.value,
+        records: [{ chapter_no: recorderChapterNo.value, keyword: '初次登场', detail: processedContent }],
       }),
     })
 
@@ -4346,11 +4512,16 @@ ${chapContent.slice(0, 10000)}
 
 要求：
 1. 如果某个地点本章没有出现，或者状态没有值得记录的重大变化，不要提及它。
-2. 严格按以下格式输出（每行一个地点，用冒号分隔）：
-地点A：本章护宗大阵被攻破，建筑损毁严重。
-地点B：被主角发现了一个隐藏的地下秘境入口。`
+2. 严格按以下格式输出（每行一个地点，用冒号分隔，冒号后先写 8 字以内的状态关键词，再用"｜"连接详情）：
+地点A：阵法被破｜本章护宗大阵被攻破，建筑损毁严重。
+地点B：秘境入口｜被主角发现了一个隐藏的地下秘境入口。`
     }
     
+    // 老版本自定义模板没有"关键词｜详情"约定，这里补一句格式要求，保证记录官能录入关键词
+    if (!prompt.includes('｜')) {
+      prompt += '\n\n补充要求：每行冒号后请先写 8 字以内的状态关键词，再用"｜"连接一句话详情，例如「阵法被破｜护宗大阵被攻破，建筑损毁严重」。'
+    }
+
     const updateText = await callAiApi(prompt, '你是一个提取并更新小说地点最新状态的辅助AI。', bookParams.value.mapUpdateMaxTokens || 1200, forceModel)
     
     const lines = updateText.split('\n').filter((l: string) => l.includes('：') || l.includes(':'))
@@ -4386,65 +4557,49 @@ ${chapContent.slice(0, 10000)}
       }
       if (!newDetail) continue
 
-      let newContent = mapEntry.content
-      
-      const updateMatches = newContent.match(/【更新(\d+)】/g)
-      const compressMatches = newContent.match(/【记录已压缩至(\d+)】/g)
-      let nextUpdateNum = 1
-      let maxNum = 0
-      
-      if (compressMatches && compressMatches.length > 0) {
-        const lastMatch = compressMatches[compressMatches.length - 1]
-        const num = parseInt(lastMatch.replace(/\D/g, ''))
-        if (!isNaN(num) && num > maxNum) maxNum = num
-      }
-      
-      if (updateMatches && updateMatches.length > 0) {
-        const lastMatch = updateMatches[updateMatches.length - 1]
-        const num = parseInt(lastMatch.replace(/\D/g, ''))
-        if (!isNaN(num) && num > maxNum) maxNum = num
-      }
-      
-      if (maxNum > 0) {
-        nextUpdateNum = maxNum + 1
-      }
+      // 追加一条结构化记录：章节序号 + 关键词 + 详情
+      const records = normalizeRecords(mapEntry)
+      const parsed = splitUpdateKeyword(newDetail)
+      records.push({
+        chapter_no: recorderChapterNo.value,
+        keyword: parsed.keyword,
+        detail: parsed.detail,
+      })
 
-      newContent += `\n\n【更新${nextUpdateNum}】${newDetail}`
-      
       let shouldCompress = false
       if (compressMode === 'always') {
         shouldCompress = true
       } else if (compressMode === 'periodic') {
-        const compressMatches2 = newContent.match(/【记录已压缩至(\d+)】/g)
-        const updatesSinceLastCompress2 = nextUpdateNum - (compressMatches2 && compressMatches2.length > 0 
-          ? parseInt((compressMatches2[compressMatches2.length - 1] || '').replace(/\D/g, '') || '0') 
-          : 0)
-        shouldCompress = updatesSinceLastCompress2 >= compressInterval
+        shouldCompress = records.length - 1 >= compressInterval
       }
 
-      console.log(`[记录官] 地点更新: mode=${compressMode}, interval=${compressInterval}, loc=${mapEntry.keyword}, nextNum=${nextUpdateNum}, shouldCompress=${shouldCompress}`)
+      let newContent = renderEntryContent(records)
+
+      console.log(`[记录官] 地点更新: mode=${compressMode}, interval=${compressInterval}, loc=${mapEntry.keyword}, 记录数=${records.length}, shouldCompress=${shouldCompress}`)
 
       if (shouldCompress) {
-        const compressPrompt = `你是一个世界观设定整理AI。请根据给定的【地点原始设定】以及后续的【一系列更新记录】，重新归纳一份最新的地点卡片详情。
+        const compressPrompt = `你是一个世界观设定整理AI。请根据给定的【地点已有设定与更新记录】，重新归纳一份最新的地点卡片详情。
 要求：
 1. 保持原有的基础设定。
 2. 将更新记录中的新状态合理地融入到设定中，更新原有的状态。
 3. 删除过时或矛盾的信息。
 4. 语言要精炼，但务必完整保留每个地点的关键信息，不要截断。
 5. 直接输出整理后的地点卡片内容，不要输出任何额外的问候或解释。
-6. 不要在输出中包含任何【更新N】或【记录已压缩至N】标签，这些由系统自动添加。
+6. 不要输出任何小标题、标签或格式说明，只输出正文。
 
 【地点名称】
 ${mapEntry.keyword}
 
-【当前完整设定与更新记录】
+【地点已有设定与更新记录】
 ${newContent}
 `
         try {
           const compressTokens2 = Math.max(3000, (bookParams.value.mapDetailMaxTokens || 300) * 8)
           const compressedContent = await callAiApi(compressPrompt, '你是一个专业的地图设定整理助手。', compressTokens2, forceModel)
           if (compressedContent && compressedContent.trim().length > 10) {
-            newContent = compressedContent.trim() + `\n\n【记录已压缩至${nextUpdateNum}】`
+            records.length = 0
+            records.push({ chapter_no: recorderChapterNo.value, keyword: '整理后设定', detail: compressedContent.trim() })
+            newContent = renderEntryContent(records)
           }
         } catch (e) {
           console.error(`[记录官] 压缩地点 ${mapEntry.keyword} 失败，保留追加内容:`, e)
@@ -4454,7 +4609,7 @@ ${newContent}
       await fetch(`/api/books/${bookId}/worldbook`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...mapEntry, content: newContent }),
+        body: JSON.stringify({ ...mapEntry, content: newContent, records, chapter_no: maxRecordChapter(records) }),
       })
       updatedCount++
     }
@@ -4477,6 +4632,8 @@ const getCurrentChapterContent = () => {
 }
 
 const getRecModel = () => {
+  // 重试类入口都以"当前章节"为目标，这里同步一下记录官写入的章节序号
+  recorderChapterNo.value = resolveChapterNo()
   return {
     provider: bookParams.value.recorderProvider || bookParams.value.provider,
     model: bookParams.value.recorderModel || bookParams.value.currentModel
@@ -4646,7 +4803,7 @@ onMounted(async () => {
 /* ========== 工作区新 UI 布局样式（对齐新设计稿 ws- 体系） ========== */
 
 .ws-shell { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-width: 0; background: var(--bg-base-default); color: var(--text-default); overflow: hidden; }
-.ws-topbar { flex: 0 0 56px; display: flex; align-items: center; justify-content: space-between; gap: var(--spacer-12); padding: 0 var(--spacer-16); border-bottom: 1px solid var(--border-neutral-l1); background: var(--bg-base-secondary); }
+.ws-topbar { flex: 0 0 56px; display: flex; align-items: center; justify-content: space-between; gap: var(--spacer-12); padding: 0 var(--spacer-16); border-bottom: 1px solid var(--border-neutral-l1); background: var(--bg-base-secondary); position: relative; z-index: 2; }
 .ws-topbar__meta { display: inline-flex; align-items: center; gap: var(--spacer-4); white-space: nowrap; }
 .ws-only-narrow { display: none; }
 .ws-book-title { outline: none; cursor: default; }
@@ -4655,32 +4812,63 @@ onMounted(async () => {
 /* 聊天区 */
 .ws-chat { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; background: var(--bg-base-default); }
 .ws-chat__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--spacer-24); display: flex; flex-direction: column; gap: var(--spacer-16); }
-.ws-message { display: flex; flex-direction: column; gap: var(--spacer-8); max-width: 70%; }
+/* 消息入场只做淡入、不做位移：历史记录一次性铺出时不会晃眼，
+   也不会影响"定位到最后一条 AI 回复"的测量精度 */
+.ws-message { display: flex; flex-direction: column; gap: var(--spacer-8); max-width: 70%; animation: ds-fade-in var(--t-enter) backwards; }
 .ws-message--user { align-self: flex-end; align-items: flex-end; }
 .ws-message--ai { align-self: flex-start; align-items: flex-start; max-width: 100%; width: 100%; }
 .ws-message--system { align-self: center; align-items: center; max-width: 100%; }
-.ws-system-note { padding: var(--spacer-6) var(--spacer-12); border-radius: var(--radius-full); background: var(--bg-overlay-l1); text-align: center; }
-.ws-bubble { padding: var(--spacer-12) var(--spacer-16); border-radius: var(--radius-10); background: var(--bg-base-secondary); font-size: var(--chat-font-size, 15px); font-family: var(--chat-font-family, var(--font-family-default)); }
+.ws-system-note { padding: var(--spacer-6) var(--spacer-14, 14px); border-radius: var(--radius-full); background: var(--bg-overlay-l1); text-align: center; }
+/* 气泡：大圆角 + 朝向说话者的"尾巴"，并做轻微抬升 */
+.ws-bubble {
+  padding: var(--spacer-12) var(--spacer-16);
+  border-radius: var(--radius-16) var(--radius-16) var(--radius-6) var(--radius-16);
+  background: var(--bg-base-secondary);
+  border: 1px solid var(--border-neutral-l1);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--chat-font-size, 15px);
+  font-family: var(--chat-font-family, var(--font-family-default));
+  transition: box-shadow var(--transition-base), border-color var(--transition-base);
+}
+.ws-message--user:hover .ws-bubble { box-shadow: var(--shadow-md); }
 .ws-ai-body { width: 100%; font-size: var(--chat-font-size, 15px); font-family: var(--chat-font-family, var(--font-family-default)); line-height: var(--body-base-line-height); }
 .ws-ai-body p { margin: 0 0 var(--spacer-8); }
 .ws-ai-body p:last-child { margin-bottom: 0; }
-.ws-msg-actions { display: flex; gap: var(--spacer-8); opacity: 0; transition: opacity .15s ease; }
-.ws-message:hover .ws-msg-actions, .ws-msg-actions:focus-within { opacity: 1; }
-@media (hover: none) { .ws-msg-actions { opacity: 1; } }
-.ws-composer-wrap { flex: 0 0 auto; padding: var(--spacer-12) var(--spacer-16); border-top: 1px solid var(--border-neutral-l1); }
-.ws-caret { display: inline-block; width: 8px; height: 14px; vertical-align: text-bottom; background: var(--text-tertiary); animation: ws-blink 1.1s step-end infinite; }
+.ws-msg-actions { display: flex; gap: var(--spacer-8); opacity: 0; transform: translateY(-2px); transition: opacity var(--transition-base), transform var(--t-enter); }
+.ws-message:hover .ws-msg-actions, .ws-msg-actions:focus-within { opacity: 1; transform: translateY(0); }
+@media (hover: none) { .ws-msg-actions { opacity: 1; transform: none; } }
+/* 输入区：无边界输入框
+ * 去掉描边线条，仅靠底色与输入区的背景差形成层次；聚焦时给柔和品牌光晕，
+ * 不再出现 1px 边框线（对齐主流对话类 App 的输入框观感） */
+.ws-composer-wrap { flex: 0 0 auto; padding: var(--spacer-12) var(--spacer-16); }
+.ds-composer.ws-composer {
+  max-width: none;
+  border: none;
+  background: var(--bg-base-secondary);
+  box-shadow: var(--shadow-sm);
+  transition: background-color var(--transition-fast), box-shadow var(--transition-base);
+}
+.ds-composer.ws-composer:focus-within {
+  border-color: transparent;
+  background: var(--bg-base-secondary);
+  box-shadow: 0 0 0 3px var(--bg-brand-popup);
+}
+/* 高度已由 JS 自适应，隐藏原生缩放角标，保持干净的边界 */
+.ds-composer.ws-composer .ds-composer__input { resize: none; }
+.ws-caret { display: inline-block; width: 8px; height: 14px; vertical-align: text-bottom; background: var(--text-tertiary); border-radius: 2px; animation: ws-blink 1.1s step-end infinite; }
 @keyframes ws-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 .typing-indicator { animation: ws-blink 1.1s step-end infinite; }
 #ws-send[disabled], .ds-composer__send[disabled] { opacity: .4; cursor: not-allowed; }
 
 /* 思考链 */
-.ws-think { border-radius: var(--radius-8); }
-.ws-think__summary { list-style: none; cursor: pointer; user-select: none; padding: var(--spacer-4); border-radius: var(--radius-6); display: inline-flex; transition: background .15s ease; }
+.ws-think { border-radius: var(--radius-10); }
+.ws-think__summary { list-style: none; cursor: pointer; user-select: none; padding: var(--spacer-4); border-radius: var(--radius-6); display: inline-flex; transition: background-color var(--transition-fast), transform var(--t-press); -webkit-tap-highlight-color: transparent; }
 .ws-think__summary::-webkit-details-marker { display: none; }
 .ws-think__summary:hover { background: var(--bg-overlay-l2); }
+.ws-think__summary:active { transform: scale(0.96); background: var(--bg-overlay-l3); }
 .ws-think__chev { transition: transform .15s ease; }
 details[open].ws-think > .ws-think__summary .ws-think__chev { transform: rotate(180deg); }
-.ws-think__body { margin-top: var(--spacer-4); padding: var(--spacer-12); border-radius: var(--radius-8); background: var(--bg-overlay-l1); color: var(--text-secondary); font-size: var(--body-sm-font-size); line-height: var(--body-sm-line-height); white-space: pre-wrap; }
+.ws-think__body { margin-top: var(--spacer-4); padding: var(--spacer-12); border-radius: var(--radius-10); background: var(--bg-overlay-l1); color: var(--text-secondary); font-size: var(--body-sm-font-size); line-height: var(--body-sm-line-height); white-space: pre-wrap; }
 
 /* 右侧面板 */
 .ws-panel { flex: 0 0 340px; width: 340px; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--border-neutral-l1); background: var(--bg-base-secondary); }
@@ -4688,6 +4876,11 @@ details[open].ws-think > .ws-think__summary .ws-think__chev { transform: rotate(
 .ws-panel-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--spacer-8); padding: var(--spacer-12) var(--spacer-16); border-bottom: 1px solid var(--border-neutral-l1); }
 .ws-rail { flex: 0 0 76px; width: 76px; display: flex; flex-direction: column; align-items: center; gap: var(--spacer-4); padding: var(--spacer-12) 0; border-left: 1px solid var(--border-neutral-l1); background: var(--bg-base-secondary); }
 .ws-pane { display: flex; flex-direction: column; gap: var(--spacer-16); }
+
+/* 侧栏图标按钮（rail）：按压 + 选中过渡 */
+.ws-rail .ds-activityrail__btn,
+.ws-panel-head .ds-composer__icon-btn,
+.ws-topbar .ds-composer__icon-btn { border-radius: var(--radius-10); }
 
 /* 讨论面板：输入框贴底布局 */
 .ws-panel__scroll--fit { display: flex; flex-direction: column; overflow-y: hidden; padding-bottom: 0; }
@@ -4697,29 +4890,51 @@ details[open].ws-think > .ws-think__summary .ws-think__chev { transform: rotate(
 
 /* 讨论设置折叠栏 */
 .ws-collapse { border: 1px solid var(--border-neutral-l1); border-radius: var(--radius-8); background: var(--bg-overlay-l1); }
-.ws-collapse__summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--spacer-8); padding: var(--spacer-8) var(--spacer-12); cursor: pointer; user-select: none; border-radius: var(--radius-8); transition: background .15s ease; }
+.ws-collapse__summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--spacer-8); padding: var(--spacer-8) var(--spacer-12); cursor: pointer; user-select: none; border-radius: var(--radius-8); transition: background-color var(--transition-fast), transform var(--t-press); -webkit-tap-highlight-color: transparent; }
 .ws-collapse__summary::-webkit-details-marker { display: none; }
 .ws-collapse__summary:hover { background: var(--bg-overlay-l2); }
+.ws-collapse__summary:active { transform: scale(0.985); background: var(--bg-overlay-l3); }
 .ws-collapse__chev { transition: transform .15s ease; }
 details[open].ws-collapse > .ws-collapse__summary .ws-collapse__chev { transform: rotate(180deg); }
 .ws-collapse > div { padding: 0 var(--spacer-12) var(--spacer-12); }
 
 /* 章节沉浸式阅读（全屏铺满、边读边改） */
-.ws-reader { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--bg-base-default); }
-.ws-reader__head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--spacer-12); padding: var(--spacer-12) var(--spacer-16); border-bottom: 1px solid var(--border-neutral-l1); background: var(--bg-base-secondary); }
+.ws-reader { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--bg-base-default); animation: ds-fade-in var(--t-enter) both; }
+.ws-reader__head {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+  gap: var(--spacer-12); padding: var(--spacer-12) var(--spacer-16);
+  margin: var(--spacer-12) var(--spacer-12) 0;
+  border: 1px solid var(--border-neutral-l1);
+  border-radius: var(--radius-16);
+  background: var(--bg-base-secondary);
+  box-shadow: var(--shadow-sm);
+  animation: ds-rise-in var(--t-enter) backwards;
+}
 .ws-reader__head .ds-input { background: transparent; box-shadow: none; border: none; }
 .ws-reader__head .ds-input input { font-size: var(--heading-sm-font-size); }
-.ws-reader__content { flex: 1 1 auto; min-height: 0; width: 100%; resize: none; border: none; outline: none; padding: clamp(16px, 5vw, 64px) clamp(16px, 8vw, 120px); line-height: 2; background: transparent; color: var(--text-default); box-sizing: border-box; }
+.ws-reader__content {
+  flex: 1 1 auto; min-height: 0; width: 100%; resize: none; border: none; outline: none;
+  padding: clamp(16px, 5vw, 64px) clamp(16px, 8vw, 120px);
+  line-height: 2; background: transparent; color: var(--text-default); box-sizing: border-box;
+  animation: ds-rise-in var(--t-enter) backwards; animation-delay: 60ms;
+}
 @media (max-width: 768px) {
   .ws-reader__content { padding: 16px; }
-  .ws-reader__head { flex-wrap: wrap; }
+  .ws-reader__head { flex-wrap: wrap; margin: var(--spacer-8) var(--spacer-8) 0; }
 }
 
 /* 胶囊按钮 */
 .ws-pills { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: var(--radius-full); background: var(--bg-overlay-l1); align-self: flex-start; flex-wrap: wrap; }
-.ws-pill { height: 28px; padding: 0 12px; border-radius: var(--radius-full); font-size: 12px; font-weight: 500; border: 1px solid transparent; background: transparent; color: var(--text-tertiary); cursor: pointer; transition: all .15s ease; }
+.ws-pill {
+  height: 28px; padding: 0 12px; border-radius: var(--radius-full); font-size: 12px; font-weight: 500;
+  border: 1px solid transparent; background: transparent; color: var(--text-tertiary); cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast), transform var(--t-press);
+  -webkit-tap-highlight-color: transparent;
+}
 .ws-pill:hover:not(.is-active) { background: var(--bg-overlay-l2); color: var(--text-default); }
-.ws-pill.is-active { background: var(--bg-brand); color: var(--text-onbrand); border-color: var(--border-brand); }
+.ws-pill:active { transform: scale(0.94); }
+.ws-pill.is-active { background: var(--bg-brand); color: var(--text-onbrand); border-color: var(--border-brand); box-shadow: 0 2px 10px -6px var(--primary-glow); }
 
 /* 开关行 */
 .ws-switch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--spacer-8); }
@@ -4728,19 +4943,154 @@ details[open].ws-collapse > .ws-collapse__summary .ws-collapse__chev { transform
 /* 全屏编辑小按钮（textarea 右上角） */
 .ws-ta-expand { position: relative; }
 .ws-ta-expand textarea { width: 100%; }
-.ws-ta-expand__btn { position: absolute; top: 6px; right: 6px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 1px solid var(--border-neutral-l1); border-radius: var(--radius-6); background: var(--bg-base-secondary); color: var(--icon-secondary); cursor: pointer; opacity: 0; transition: opacity .15s ease, color .15s ease, border-color .15s ease; }
+.ws-ta-expand__btn { position: absolute; top: 6px; right: 6px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--border-neutral-l1); border-radius: var(--radius-8); background: var(--bg-base-secondary); color: var(--icon-secondary); cursor: pointer; opacity: 0; transition: opacity var(--transition-base), color var(--transition-fast), border-color var(--transition-fast), transform var(--t-press); }
 .ws-ta-expand:hover .ws-ta-expand__btn, .ws-ta-expand__btn:focus { opacity: 1; }
 .ws-ta-expand__btn:hover { color: var(--text-brand); border-color: var(--border-brand); }
+.ws-ta-expand__btn:active { transform: scale(0.9); }
 
 /* 条目卡片（设定/角色/地图） */
-.ws-entry-card { display: flex; gap: var(--spacer-12); padding: var(--spacer-12); border-radius: var(--radius-8); background: var(--bg-overlay-l1); cursor: pointer; transition: background .15s ease, border-color .15s ease; border: 1px solid transparent; }
-.ws-entry-card:hover { background: var(--bg-overlay-l2); border-color: var(--border-neutral-l1); }
-.ws-entry-card__img { width: 44px; height: 44px; object-fit: cover; border-radius: var(--radius-6); flex-shrink: 0; background: var(--bg-overlay-l2); }
+.ws-entry-card { display: flex; gap: var(--spacer-12); padding: var(--spacer-12); border-radius: var(--radius-12); background: var(--bg-overlay-l1); cursor: pointer; transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--t-press), box-shadow var(--transition-base); border: 1px solid transparent; }
+.ws-entry-card:hover { background: var(--bg-overlay-l2); border-color: var(--border-neutral-l1); box-shadow: var(--shadow-sm); }
+.ws-entry-card:active { transform: scale(0.972); background: var(--bg-overlay-l3); }
+.ws-entry-card__img { width: 44px; height: 44px; object-fit: cover; border-radius: var(--radius-8); flex-shrink: 0; background: var(--bg-overlay-l2); }
+
+/* 详情记录表格（编辑弹窗内）：倒品字形分组——[章节序号 | 关键词] / [详情预览] */
+.wb-table { display: flex; flex-direction: column; gap: var(--spacer-8); }
+
+/* 表格最开始的"＋"：新增一条详情记录 */
+.wb-add-row {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; height: 32px; flex-shrink: 0;
+  border: 1.5px dashed var(--border-neutral-l2);
+  border-radius: var(--radius-10);
+  background: transparent; color: var(--text-secondary);
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast), transform var(--t-press);
+}
+.wb-add-row:hover { color: var(--text-brand); border-color: var(--border-brand); background: var(--bg-brand-popup); }
+.wb-add-row:active { transform: scale(0.985); }
+
+/* 一组 = 三条信息用线条圈在一起 */
+.wb-row { display: flex; flex-direction: column; border: 1px solid var(--border-neutral-l1); border-radius: var(--radius-10); background: var(--bg-base-secondary); overflow: hidden; transition: border-color var(--transition-fast), box-shadow var(--transition-base); }
+.wb-row:hover { border-color: var(--border-neutral-l2); }
+.wb-row.is-open { border-color: var(--border-brand); box-shadow: inset 0 0 0 1px var(--border-brand); }
+
+/* 首行：左 = 章节序号，右 = 关键词 */
+.wb-row__head { display: flex; align-items: stretch; min-height: 34px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.wb-row__head:active { background: var(--bg-overlay-l1); }
+.wb-row__chapter {
+  flex: 0 0 62px; width: 62px;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0 var(--spacer-4);
+  border-right: 1px solid var(--border-neutral-l1);
+  background: var(--bg-overlay-l1);
+  font-size: 11px; font-weight: 600; color: var(--text-brand);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wb-row__chapter.is-empty { color: var(--text-tertiary); font-weight: 500; }
+.wb-row__key { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--spacer-8); padding: var(--spacer-4) var(--spacer-8) var(--spacer-4) var(--spacer-12); }
+.wb-row__key-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--text-default); }
+.wb-row__key-text.is-empty { color: var(--text-tertiary); font-weight: 400; }
+.wb-row__meta { flex-shrink: 0; display: flex; align-items: center; gap: var(--spacer-4); }
+
+/* 次行：详情预览（两行截断，展开后为编辑区） */
+.wb-row__body { padding: var(--spacer-8) var(--spacer-12); border-top: 1px solid var(--border-neutral-l1); }
+.wb-row__preview {
+  margin: 0; font-size: 11px; line-height: 1.6; color: var(--text-secondary);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.wb-record-edit { display: flex; flex-direction: column; gap: var(--spacer-8); }
+.wb-empty { padding: var(--spacer-8) 0; font-size: var(--body-xs-font-size, 10px); color: var(--text-tertiary); }
 
 /* 章节行 */
-.ws-chapter-row { display: flex; align-items: center; gap: var(--spacer-8); padding: var(--spacer-8) var(--spacer-12); border-radius: var(--radius-8); background: var(--bg-overlay-l1); border-left: 3px solid transparent; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
-.ws-chapter-row:hover { background: var(--bg-overlay-l2); }
+.ws-chapter-row { display: flex; align-items: center; gap: var(--spacer-8); padding: var(--spacer-8) var(--spacer-12); border-radius: var(--radius-12); background: var(--bg-overlay-l1); border-left: 3px solid transparent; cursor: pointer; transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--t-press), box-shadow var(--transition-base); }
+.ws-chapter-row:hover { background: var(--bg-overlay-l2); box-shadow: var(--shadow-sm); }
+.ws-chapter-row:active { transform: scale(0.972); background: var(--bg-overlay-l3); }
 .ws-chapter-row.is-active { background: var(--bg-brand-popup); border-left-color: var(--bg-brand); }
+
+/* 面板列表头（如"共 N 章" + 次级操作） */
+.ws-list-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--spacer-8);
+  padding-bottom: var(--spacer-8);
+  border-bottom: 1px solid var(--border-neutral-l1);
+}
+.ws-list-head__count { font-size: var(--body-xs-font-size, 10px); letter-spacing: .02em; color: var(--text-tertiary); }
+
+/* 幽灵按钮：面板内的次级操作（导出 TXT 等） */
+.ws-ghost-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 26px; padding: 0 10px; flex-shrink: 0;
+  border: 1px solid transparent; border-radius: var(--radius-full);
+  background: var(--bg-overlay-l2); color: var(--text-secondary);
+  font-size: 11px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast), transform var(--t-press);
+  -webkit-tap-highlight-color: transparent;
+}
+.ws-ghost-btn:hover:not(:disabled) { background: var(--bg-overlay-l3); color: var(--text-default); border-color: var(--border-neutral-l2); }
+.ws-ghost-btn:active:not(:disabled) { transform: scale(0.94); background: var(--bg-overlay-l4); }
+.ws-ghost-btn[disabled] { opacity: .55; cursor: not-allowed; }
+
+/* 供应商选择卡片：名称与状态分行，窄栏下不再互相挤压 */
+.ws-provider-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacer-8);
+  min-width: 0; padding: var(--spacer-12);
+  border: 1px solid var(--border-neutral-l1);
+  border-radius: var(--radius-12);
+  background: var(--bg-overlay-l1);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+              box-shadow var(--transition-base), transform var(--t-press);
+  -webkit-tap-highlight-color: transparent;
+}
+.ws-provider-card:hover { background: var(--bg-overlay-l2); border-color: var(--border-neutral-l2); }
+.ws-provider-card:active { transform: scale(0.972); background: var(--bg-overlay-l3); }
+.ws-provider-card.is-active {
+  border-color: var(--border-brand);
+  background: var(--bg-brand-popup);
+  box-shadow: inset 0 0 0 1px var(--border-brand);
+}
+.ws-provider-card__top { display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%; }
+.ws-provider-card__name {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 12px; font-weight: 600; color: var(--text-default);
+}
+.ws-provider-card.is-active .ws-provider-card__name { color: var(--text-brand); }
+.ws-provider-card__check { flex-shrink: 0; color: var(--text-brand); }
+
+/* 空状态卡片 */
+.ws-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--spacer-4); padding: var(--spacer-24) var(--spacer-16);
+  border: 1px dashed var(--border-neutral-l2);
+  border-radius: var(--radius-12);
+  background: var(--bg-overlay-l1);
+  text-align: center;
+}
+.ws-empty__icon { display: inline-flex; color: var(--text-tertiary); margin-bottom: var(--spacer-4); }
+.ws-empty__title { margin: 0; font-size: var(--body-base-font-size, 13px); font-weight: 500; color: var(--text-secondary); }
+.ws-empty__hint { margin: 0; font-size: 11px; color: var(--text-tertiary); }
+
+/* 新增章节：虚线"添加"按钮 */
+.ws-add-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; height: 38px; flex-shrink: 0;
+  border: 1.5px dashed var(--border-neutral-l2);
+  border-radius: var(--radius-12);
+  background: transparent; color: var(--text-secondary);
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+              border-color var(--transition-fast), transform var(--t-press);
+  -webkit-tap-highlight-color: transparent;
+}
+.ws-add-btn:hover { color: var(--text-brand); border-color: var(--border-brand); background: var(--bg-brand-popup); }
+.ws-add-btn:active { transform: scale(0.98); }
 
 /* 两行截断 */
 .ws-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -4749,40 +5099,54 @@ details[open].ws-collapse > .ws-collapse__summary .ws-collapse__chev { transform
 .ws-disabled { opacity: .5; pointer-events: none; }
 
 /* toast */
-.ws-toast { position: fixed; top: var(--spacer-16); left: 50%; transform: translateX(-50%); z-index: 60; box-shadow: var(--shadow-lg); }
+.ws-toast {
+  position: fixed; top: var(--spacer-16); left: 50%; z-index: 60;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-lg); border-radius: var(--radius-full);
+  animation: ws-toast-in var(--t-enter) backwards;
+}
+@keyframes ws-toast-in {
+  from { opacity: 0; transform: translate(-50%, -12px) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
 
 /* 弹窗遮罩 */
-.ws-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: var(--spacer-24); background: var(--special-bgtabsoverlay); backdrop-filter: blur(2px); }
+.ws-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: var(--spacer-24); background: var(--special-bgtabsoverlay); backdrop-filter: blur(3px); animation: ds-fade-in var(--transition-base) backwards; }
 
 /* 输入框内的 icon 颜色继承 */
 .ds-composer__send[disabled] { opacity: .4; cursor: not-allowed; }
 
-/* 窄屏适配：panel / rail 变为右侧抽屉 */
+/* 窄屏适配：panel / rail 变为右侧悬浮抽屉 */
 @media (max-width: 960px) {
   .ws-only-narrow { display: inline-flex; }
   .ws-topbar__meta { display: none; }
   .ws-panel {
     position: fixed;
-    top: 56px;
-    right: 0;
-    bottom: 0;
+    top: 64px;
+    right: 8px;
+    bottom: 8px;
     z-index: 40;
-    width: min(340px, 88vw);
-    transform: translateX(105%);
-    transition: transform .22s ease;
-    border-left: 1px solid var(--border-neutral-l1);
-    box-shadow: var(--shadow-lg);
+    width: min(340px, calc(100vw - 16px));
+    transform: translateX(calc(100% + 16px));
+    transition: transform var(--transition-slow);
+    border: 1px solid var(--border-neutral-l1);
+    border-radius: var(--radius-16);
+    box-shadow: var(--shadow-xl);
+    overflow: hidden;
   }
   .ws-panel.is-open { transform: translateX(0); }
   .ws-rail {
     position: fixed;
-    top: 56px;
-    right: 0;
-    bottom: 0;
+    top: 64px;
+    right: 8px;
+    bottom: 8px;
     z-index: 41;
-    transform: translateX(105%);
-    transition: transform .22s ease;
-    border-left: 1px solid var(--border-neutral-l1);
+    transform: translateX(calc(100% + 16px));
+    transition: transform var(--transition-slow);
+    border: 1px solid var(--border-neutral-l1);
+    border-radius: var(--radius-16);
+    box-shadow: var(--shadow-xl);
+    padding: var(--spacer-16) 0;
   }
   .ws-rail.is-open { transform: translateX(0); }
   .ws-mask {
@@ -4790,7 +5154,8 @@ details[open].ws-collapse > .ws-collapse__summary .ws-collapse__chev { transform
     inset: 0;
     z-index: 39;
     background: var(--special-bgtabsoverlay);
-    backdrop-filter: blur(2px);
+    backdrop-filter: blur(3px);
+    animation: ds-fade-in var(--transition-base) backwards;
   }
   /* 聊天区输入框：隐藏按键提示，压缩间距 */
   .ws-composer__tools > span { display: none; }
@@ -4803,6 +5168,7 @@ details[open].ws-collapse > .ws-collapse__summary .ws-collapse__chev { transform
 }
 @media (prefers-reduced-motion: reduce) {
   .ws-caret, .typing-indicator { animation: none; }
-  .ws-msg-actions, .ws-overlay, .ws-toast, .ws-pill { transition: none !important; }
+  .ws-msg-actions, .ws-overlay, .ws-toast, .ws-pill,
+  .ws-message, .ws-mask, .ws-bubble, .ws-entry-card, .ws-chapter-row { transition: none !important; animation: none !important; }
 }
 </style>

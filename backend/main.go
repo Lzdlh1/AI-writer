@@ -66,6 +66,13 @@ type GlobalSummary struct {
 	Content string `json:"content"`
 }
 
+// WorldbookRecord 世界书条目下的一条"详情记录"（记录官每次更新写入一条，用户也可手工添加）
+type WorldbookRecord struct {
+	ChapterNo int    `json:"chapter_no"` // 该条记录写于第几章
+	Keyword   string `json:"keyword"`    // 该条记录的小标题（初始由记录官录入，用户可改）
+	Detail    string `json:"detail"`     // 该条记录的详情正文
+}
+
 // WorldbookEntry 统一的世界书条目 (逻辑、文笔、人物、世界观)
 type WorldbookEntry struct {
 	ID            uint   `gorm:"primaryKey" json:"id"`
@@ -79,6 +86,41 @@ type WorldbookEntry struct {
 	LoadType      string `json:"load_type"`                     // 'always' (常加载) 或 'auto' (频率加载)
 	LoadFrequency int    `json:"load_frequency"`                // N轮刷新一次
 	IsActive      bool   `json:"is_active" gorm:"default:true"` // 防误触卡片启用开关
+	ChapterNo     int    `json:"chapter_no"`                    // 当前内容所属章节序号（记录官更新时写入，用于检索与防重复更新）
+	// 详情记录：结构化存储"章节序号 / 关键词 / 详情"，便于 AI 按章节与关键词检索
+	RecordsJSON string            `json:"-" gorm:"column:records"`
+	Records     []WorldbookRecord `json:"records" gorm:"-"`
+}
+
+// unpackRecords 把数据库里的 records JSON 还原成结构体数组
+// 注意：没有 records（老数据或空数组）时保持 nil，前端会自动退回用 content 展示
+func (w *WorldbookEntry) unpackRecords() {
+	if w.RecordsJSON == "" || w.RecordsJSON == "[]" {
+		return
+	}
+	var list []WorldbookRecord
+	if err := json.Unmarshal([]byte(w.RecordsJSON), &list); err == nil {
+		w.Records = list
+	}
+}
+
+// packRecords 把结构体数组序列化进 records 字段
+func (w *WorldbookEntry) packRecords() {
+	if w.Records == nil {
+		w.RecordsJSON = "[]"
+		return
+	}
+	if b, err := json.Marshal(w.Records); err == nil {
+		w.RecordsJSON = string(b)
+	}
+}
+
+// SyncVault 云端配置保险箱：多端同步 API 配置用
+// 只保存客户端用"同步密钥"加密后的密文，服务端既不存明文密钥也无法解密内容
+type SyncVault struct {
+	ID        string    `gorm:"primaryKey" json:"id"` // sha256(同步密钥) 截断，服务端拿不到明文密钥
+	Data      string    `json:"data"`                 // AES-GCM 密文（base64，含随机 IV）
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type ChatMessage struct {
@@ -196,6 +238,7 @@ func initDB() {
 		&Skill{},
 		&SkillPreset{},
 		&DiscussMessage{},
+		&SyncVault{},
 	)
 	if err != nil {
 		log.Fatal("数据库表迁移失败: ", err)
@@ -260,6 +303,41 @@ func ensureLegacyColumns() {
 			log.Println("补充 books.is_deleted 字段失败: ", err)
 		} else {
 			log.Println("已补充 books.is_deleted 字段")
+		}
+	}
+
+	ensureWorldbookColumns()
+}
+
+// ensureWorldbookColumns 为世界书条目补充"章节序号"列（老库升级用）
+func ensureWorldbookColumns() {
+	rows, err := db.Raw("PRAGMA table_info(worldbook_entries)").Rows()
+	if err != nil {
+		return
+	}
+	defer rows.Close()
+
+	hasChapterNo := false
+	for rows.Next() {
+		var cid int
+		var name string
+		var colType string
+		var notNull int
+		var defaultValue interface{}
+		var pk int
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &defaultValue, &pk); err != nil {
+			return
+		}
+		if name == "chapter_no" {
+			hasChapterNo = true
+		}
+	}
+
+	if !hasChapterNo {
+		if err := db.Exec("ALTER TABLE worldbook_entries ADD COLUMN chapter_no INTEGER DEFAULT 0").Error; err != nil {
+			log.Println("补充 worldbook_entries.chapter_no 字段失败: ", err)
+		} else {
+			log.Println("已补充 worldbook_entries.chapter_no 字段")
 		}
 	}
 }
@@ -567,6 +645,9 @@ func main() {
 		db.Find(&chapters)
 		db.Find(&summaries)
 		db.Find(&worldbooks)
+		for i := range worldbooks {
+			worldbooks[i].unpackRecords()
+		}
 		db.Find(&chats)
 		db.Find(&discussMessages)
 		db.Find(&settings)
@@ -663,6 +744,9 @@ func main() {
 				}
 			}
 			if len(importData.WorldbookEntries) > 0 {
+				for i := range importData.WorldbookEntries {
+					importData.WorldbookEntries[i].packRecords()
+				}
 				if err := tx.Create(&importData.WorldbookEntries).Error; err != nil {
 					return err
 				}
@@ -765,6 +849,9 @@ func main() {
 	r.GET("/api/books/:id/worldbook", func(c *gin.Context) {
 		var entries []WorldbookEntry
 		db.Where("book_id = ?", c.Param("id")).Order("priority asc").Find(&entries)
+		for i := range entries {
+			entries[i].unpackRecords()
+		}
 		c.JSON(http.StatusOK, gin.H{"data": entries})
 	})
 	r.POST("/api/books/:id/worldbook", func(c *gin.Context) {
@@ -773,6 +860,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "参数错误"})
 			return
 		}
+		entry.packRecords()
 
 		bookID, err := strconv.Atoi(c.Param("id"))
 		if err != nil {
@@ -798,6 +886,8 @@ func main() {
 				"load_type":      entry.LoadType,
 				"load_frequency": entry.LoadFrequency,
 				"is_active":      entry.IsActive,
+				"chapter_no":     entry.ChapterNo,
+				"records":        entry.RecordsJSON,
 				"book_id":        entry.BookID,
 			}).Error; err != nil {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": "保存设定失败"})
@@ -810,6 +900,50 @@ func main() {
 		id := c.Param("entryId")
 		db.Where("book_id = ?", c.Param("id")).Delete(&WorldbookEntry{}, id)
 		c.JSON(http.StatusOK, gin.H{"success": true})
+	})
+
+	// ========== 云端配置保险箱（多端同步 API 配置，端到端加密） ==========
+	// 客户端用同步密钥在本地加密后才上传，服务端只做密文的存取
+	r.GET("/api/sync/vault/:id", func(c *gin.Context) {
+		id := c.Param("id")
+		if len(id) < 16 || len(id) > 64 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "无效的保险箱标识"})
+			return
+		}
+		var vault SyncVault
+		if err := db.First(&vault, "id = ?", id).Error; err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "云端没有找到该密钥对应的配置"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"data": gin.H{
+			"id":         vault.ID,
+			"data":       vault.Data,
+			"updated_at": vault.UpdatedAt,
+		}})
+	})
+	r.PUT("/api/sync/vault/:id", func(c *gin.Context) {
+		id := c.Param("id")
+		if len(id) < 16 || len(id) > 64 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "无效的保险箱标识"})
+			return
+		}
+		var body struct {
+			Data string `json:"data"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil || body.Data == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "参数错误"})
+			return
+		}
+		if len(body.Data) > 512*1024 {
+			c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "配置内容过大"})
+			return
+		}
+		vault := SyncVault{ID: id, Data: body.Data, UpdatedAt: time.Now()}
+		if err := db.Save(&vault).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "保存到云端失败"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"data": gin.H{"updated_at": vault.UpdatedAt}})
 	})
 
 	// ========== Mod 文风模块 ==========
@@ -1750,6 +1884,9 @@ func main() {
 		var worldbooks []WorldbookEntry
 		if has("worldbook") {
 			db.Where("book_id = ?", bookID).Find(&worldbooks)
+			for i := range worldbooks {
+				worldbooks[i].unpackRecords()
+			}
 		}
 
 		var chatMessages []ChatMessage
@@ -1809,8 +1946,41 @@ func main() {
 				case "item":
 					catLabel = "道具"
 				}
-				lines = append(lines, fmt.Sprintf("[%s] %s (触发词: %s)", catLabel, wb.Keyword, wb.ExtraKeys))
-				lines = append(lines, wb.Content)
+				// 词条头：带上"当前内容更新至第几章"，便于 AI 按章节检索、判断是否需要重新更新
+				head := fmt.Sprintf("[%s] %s", catLabel, wb.Keyword)
+				if wb.ExtraKeys != "" {
+					head += fmt.Sprintf("（触发词：%s）", wb.ExtraKeys)
+				}
+				if wb.ChapterNo > 0 {
+					head += fmt.Sprintf("（内容更新至第%d章）", wb.ChapterNo)
+				} else {
+					head += "（内容更新章节未记录）"
+				}
+				lines = append(lines, head)
+				if len(wb.Records) > 0 {
+					// 结构化详情记录：每条都带"章节序号 · 关键词"栏目标头，AI 可直接按章节/关键词检索
+					for _, rec := range wb.Records {
+						if rec.Detail == "" && rec.Keyword == "" {
+							continue
+						}
+						recHead := ""
+						if rec.ChapterNo > 0 {
+							recHead = fmt.Sprintf("第%d章", rec.ChapterNo)
+						}
+						if rec.Keyword != "" {
+							if recHead != "" {
+								recHead += " · "
+							}
+							recHead += rec.Keyword
+						}
+						if recHead != "" {
+							lines = append(lines, fmt.Sprintf("  ▸【%s】", recHead))
+						}
+						lines = append(lines, "    "+rec.Detail)
+					}
+				} else {
+					lines = append(lines, wb.Content)
+				}
 				lines = append(lines, "")
 			}
 		}
